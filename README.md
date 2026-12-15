@@ -1,12 +1,25 @@
-# Freefall
+# Freefall | Mac beta
 
-Turn meeting notes into a checklist in a second window, watch a selected editor or organize a recording by date. Freefall runs on Windows. It previews changes, asks for approval and verifies the result.
+**Experimental branch.** The Mac driver has not yet been verified on physical Mac hardware or a macOS runner. Use disposable notes and copies of recordings. The [stable Windows version](https://github.com/hyrumhurst1/freefall/tree/main) stays separate.
+
+## Mac quick start
+
+```sh
+git clone --branch beta/mac-desktop --single-branch https://github.com/hyrumhurst1/freefall.git freefall-mac
+cd freefall-mac
+bash Start-Mac.command --install --check
+bash Start-Mac.command
+```
+
+The installer creates an isolated Python environment and downloads the Cocoa bridge. [Mac setup, permissions and smoke test](docs/MAC.md) explains how to use two AppKit notes. Paste text from TextEdit into a scratchpad yourself. This build has no control over other Mac apps or the desktop pointer.
+
+Turn meeting notes into a checklist in a second window, watch a selected editor or organize a recording by date. This branch supports Windows and experimental Mac scratchpads. It previews changes, asks for approval and verifies the result.
 
 ## Paste this into Claude Code or Codex
 
-> Set up https://github.com/hyrumhurst1/freefall on this computer, check the current hardware and load, start the supported mode and give me the verified local link, asking before downloads, MCP registration or paid calls.
+> Set up the beta/mac-desktop branch of https://github.com/hyrumhurst1/freefall on this computer in a new checkout. Follow docs/MAC.md on Mac, check the current hardware and load, start the supported mode and give me the verified local link, asking before downloads, MCP registration or paid calls.
 
-Use an assistant with terminal access on that computer. [Claude Code](CLAUDE.md) and [Codex](AGENTS.md) share the same setup steps. On Windows, Direct works offline with Python 3.11+, without extra packages, an API key or a GPU. AI replies require a separate model. On Mac or Linux, try the playground and local pointing benchmark. Native desktop actions require Windows.
+Use an assistant with terminal access on that computer. [Claude Code](CLAUDE.md) and [Codex](AGENTS.md) share the same setup steps. On Windows, Direct works offline with Python 3.11+, without extra packages, an API key or a GPU. AI replies require a separate model. On Linux, try the playground and local pointing benchmark.
 
 Want to keep Freefall available as a tool? The [optional MCP bridge](docs/MCP.md) lets Claude Code or Codex check hardware and test local pointing. Setup alone leaves the bridge off.
 
@@ -31,7 +44,7 @@ try {
 
 Choose **Cloud** for a remote preview. [Flash Lite](https://openrouter.ai/google/gemini-3.5-flash-lite) is a suggested text planner. [Flash](https://openrouter.ai/google/gemini-3.8-flash) is a suggested vision model for Cloud clicks. These are starting points and have not been live-tested or benchmarked in Freefall. Check provider rates first. Each remote preview requires approval and may cost money. For text alone, omit the vision model. Hybrid uses the remote planner with local vision.
 
-## Run it yourself
+## Run it yourself on Windows
 
 [Download the ZIP](https://github.com/hyrumhurst1/freefall/archive/refs/heads/main.zip), extract it and double-click **Start.cmd**. Or open PowerShell in the extracted folder and run one command.
 
@@ -47,7 +60,7 @@ The launcher checks Python, memory, disk space and current load, verifies the lo
 
 The scratchpad is temporary. Copy text you want to keep before closing it. **Choose window** lists supported visible Windows Notepad editors. Use a non-sensitive test note. Actions are scoped to the selected editor and require a fresh preview if the note changes. Freefall cannot take over arbitrary programs.
 
-## Try a complete task
+## Try a complete Windows task
 
 Open a separate Notepad window with a few meeting notes. In Freefall, choose a scratchpad as the destination and select **Bring in another note**. Choose the Notepad window as the source. In Direct mode you can copy its contents. With a model, try “Extract a checklist. Include who owns each task and when it's due.”
 

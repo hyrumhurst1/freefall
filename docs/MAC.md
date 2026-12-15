@@ -1,5 +1,12 @@
 # Freefall on macOS
 
+**Beta, not yet verified on macOS.** Use disposable notes and a synthetic file for the smoke test. From a new folder run
+
+```sh
+git clone --branch beta/mac-desktop --single-branch https://github.com/hyrumhurst1/freefall.git freefall-mac
+cd freefall-mac
+```
+
 Freefall runs its own editable AppKit scratchpads. Open another scratchpad for a source, or paste text from TextEdit. A press of **Watch** refreshes only the selected note. Freefall cannot inspect your other apps, capture the screen, move the system mouse or modify open TextEdit documents. Save your work by copying it into a document before closing the scratchpad.
 
 ## Setup

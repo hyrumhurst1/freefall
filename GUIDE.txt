@@ -1,4 +1,4 @@
-Freefall | Windows desktop and cross-platform model checks
+Freefall | Windows desktop, macOS beta and cross-platform model checks
 
 PASTE INTO CLAUDE CODE OR CODEX
 
@@ -10,9 +10,19 @@ The assistant needs terminal access. It can set up the app without access
 to your documents, an API key or a GPU. Model downloads are optional.
 
 See docs/MCP.md to connect the optional tools to Claude Code or Codex.
-Setup alone leaves them disabled. Mac and Linux users can run the checks
+Setup alone leaves them disabled. Linux users can run the checks
 below with python3, then use python3 setup_freefall.py --no-browser
-and add /practice to the printed address. Native actions require Windows.
+and add /practice to the printed address.
+
+MAC BETA
+See docs/MAC.md for experimental native scratchpads and a standalone
+smoke test. In a checkout of beta/mac-desktop, run
+
+    bash Start-Mac.command --install --check
+    bash Start-Mac.command
+
+Install creates a Python environment and downloads the Cocoa bridge.
+Mac support has not been verified on macOS. Use disposable notes.
 
 START WITHOUT AN ASSISTANT ON WINDOWS
 Extract the main ZIP and double-click Start.cmd. With Python 3.11+ you
