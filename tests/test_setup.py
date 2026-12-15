@@ -14,12 +14,6 @@ from freefall.__main__ import server
 
 
 class SetupTests(unittest.TestCase):
-    def test_budget(self):
-        self.assertIn('optional', setup.recommendation(None))
-        self.assertIn('Direct', setup.recommendation(2048))
-        self.assertIn('smaller', setup.recommendation(8192))
-        self.assertIn('NorthCUA', setup.recommendation(14000))
-
     def test_probe_never_opens_browser_or_contacts_a_model(self):
         with patch('webbrowser.open') as browser, patch('freefall.model.chat') as call:
             with contextlib.redirect_stdout(io.StringIO()):
@@ -49,6 +43,8 @@ class SetupTests(unittest.TestCase):
                                 env={**os.environ, 'OPENROUTER_API_KEY': 'TEST_KEY_NEVER_PRINT'})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('checks passed', result.stdout)
+        self.assertIn('Project drive free', result.stdout)
+        self.assertIn('available of', result.stdout)
         self.assertNotIn('TEST_KEY_NEVER_PRINT', result.stdout + result.stderr)
 
 

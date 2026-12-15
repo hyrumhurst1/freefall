@@ -2,11 +2,13 @@
 
 Turn meeting notes into a checklist in a second window, watch a selected editor or organize a recording by date. Freefall runs on Windows. It previews changes, asks for approval and verifies the result.
 
-## Paste this into Claude Code on Windows
+## Paste this into Claude Code or Codex
 
-> Set up https://github.com/hyrumhurst1/freefall on my Windows PC using its CLAUDE.md, check my hardware, start the app, verify it works and give me the local link.
+> Set up https://github.com/hyrumhurst1/freefall on this computer, check the current hardware and load, start the supported mode and give me the verified local link, asking before downloads, MCP registration or paid calls.
 
-Use an assistant with terminal access on that PC. [CLAUDE.md](CLAUDE.md) contains the setup instructions. Direct mode works offline with Python 3.11+, without extra packages, an API key or a GPU. AI replies require a separate model.
+Use an assistant with terminal access on that computer. [Claude Code](CLAUDE.md) and [Codex](AGENTS.md) share the same setup steps. On Windows, Direct works offline with Python 3.11+, without extra packages, an API key or a GPU. AI replies require a separate model. On Mac or Linux, try the playground and local pointing benchmark. Native desktop actions require Windows.
+
+Want to keep Freefall available as a tool? The [optional MCP bridge](docs/MCP.md) lets Claude Code or Codex check hardware and test local pointing. Setup alone leaves the bridge off.
 
 ### Basic laptop with OpenRouter
 
@@ -37,7 +39,7 @@ Choose **Cloud** for a remote preview. [Flash Lite](https://openrouter.ai/google
 .\Setup.cmd
 ```
 
-The launcher checks Python and available NVIDIA memory, verifies the local interface and opens [Freefall](http://127.0.0.1:8787/). Use the printed address if you chose another port. Keep the terminal open. Press Ctrl+C there to shut down the server.
+The launcher checks Python, memory, disk space and current load, verifies the local interface and opens [Freefall](http://127.0.0.1:8787/). Use the printed address if you chose another port. Keep the terminal open. Press Ctrl+C there to shut down the server.
 
 1. Choose **New scratchpad**. Select **Direct** and **Append**. Enter a sentence, for example “Save the Friday edit for review.”
 2. Choose **Preview**. Check the text, approve the edit and verify it appeared in the scratchpad. Try **Find** with “Friday”.
@@ -58,6 +60,10 @@ Review the proposed addition and approve it. Freefall rechecks both notes, appen
 ![Freefall Desktop interface](docs/desktop.png)
 
 ## Which setup fits my computer?
+
+Run `python -m freefall.hardware` in the project folder while your usual apps are open. Use `python3` on Mac or Linux. Add `--json` for a structured report. The [hardware check](freefall/hardware.py) reads aggregate system counters locally without starting a server, installing anything or contacting a model.
+
+Freefall checks the available memory on one NVIDIA GPU or estimates the headroom in Apple silicon's shared pool. The [hardware guide](GUIDE.txt) explains when to try NorthCUA Nano 9B and how to compare it against a larger mixture-of-experts model. The recommendation is a starting point. Measure pointing accuracy and latency on your own computer.
 
 | Route | Runs on your PC | What can leave your PC |
 | --- | --- | --- |
@@ -85,8 +91,11 @@ Run the [nine-target benchmark](benchmark/README.md) on your own machine or insp
 
 ```powershell
 python -m benchmark
+python -m freefall.hardware --compare benchmark/rtx-5070-ti.json
 python guide/estimate.py --example --steps 10
 ```
+
+The benchmark needs a running local vision server. The comparison command reads saved results offline. Replace the example path with two or more JSON files from your own runs to compare candidates.
 
 ## Development
 

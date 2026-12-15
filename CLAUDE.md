@@ -1,12 +1,29 @@
-# Set up Freefall on this Windows PC
+# Set up Freefall
 
-These steps apply when the user requests setup. Use a local terminal on the Windows PC that will run Freefall. A chat without terminal access can point the user to Start.cmd.
+These steps apply when the user requests setup. Use a local terminal on the computer that will run Freefall. A chat without terminal access can point Windows users to Start.cmd.
 
 1. Work in the user's chosen folder. If there is no checkout yet, run `git clone https://github.com/hyrumhurst1/freefall.git` into a new directory and enter it. For an existing copy, confirm the origin and inspect local changes first. Never overwrite a user's work. If Git is missing, the official main ZIP linked from README works too.
-2. Read README.md and inspect Setup.cmd and setup_freefall.py. Run `.\Setup.cmd --check` from the root. This checks Python 3.11+, reports free NVIDIA memory if available and starts then closes a temporary local server. It never captures a window, downloads a model or calls a paid service.
+2. Read README.md and inspect Setup.cmd, setup_freefall.py and [freefall/hardware.py](freefall/hardware.py). Check Python 3.11+ using the system interpreter. On macOS or Linux, follow the playground instructions below. On Windows, run `.\Setup.cmd --check` from the root. This checks Python 3.11+, reports available memory and current load and starts then closes a temporary local server. It never captures a window, downloads a model or calls a paid service.
 3. If Python is missing, ask before installing it. Prefer an official user-scoped Python 3.11+ distribution from https://www.python.org/downloads/windows/. Reopen the shell after installation and rerun the check. No pip or administrator rights are required. Report any other failed check and investigate it before continuing.
 4. Start Direct immediately unless the user requested a specific model. Run `.\Setup.cmd --no-browser` as a long-running background task on the same PC. Keep that task alive. If the port belongs to a different service, retry with `--port 0`. Reuse a healthy existing Freefall session. Restart only with consent if its settings need to change.
 5. Check the printed loopback URL with one local GET. Expect HTTP 200 and the Freefall Desktop HTML. The launcher already checks the configuration and assets. Never print the configuration response, which contains a session token. Give the user the exact URL, the verified mode, how to stop the server and a first task from README. Let the user choose an editor, approve each action and save their own work.
+
+## macOS and Linux playground
+
+Use Python 3.11+ and run `python3 setup_freefall.py --check`. Then start `python3 setup_freefall.py --no-browser` and verify the printed address plus `/practice` with a local GET. Give that playground URL to the user. The scripted demo needs no model. Pointing requires a working local vision server. Never claim native Mac or Linux desktop control.
+
+## Match hardware to the task
+
+Use the launcher report or `python -m freefall.hardware --json` (python3 on macOS and Linux). Report current available memory and load, disk headroom and one recommended next step. Check the actual weights drive before a download. Repeat under representative load. A missing reading is unknown. Use GUIDE.txt for thresholds and commands.
+
+- Apple silicon has a single shared pool. Treat free plus inactive pages as an estimate, respect memory pressure and leave room for the OS. Test a compatible Metal runtime.
+- On Windows or Linux, use the available VRAM of a single GPU. Never add up cards or count host RAM as VRAM. Test a compatible CUDA runtime on NVIDIA.
+- Start with Nano 9B and its matching F16 projector if they fit. Mini 35B activates about 3B parameters per token but needs room for the full model. Verify runtime support and compare measurements. Never promise a speedup.
+- With user-approved local servers, run `python -m benchmark` for each candidate and save separate JSON reports in fresh files. Run `python -m freefall.hardware --compare a.json b.json`. Explain hits, first request, warm median, sample count and the narrow synthetic scope. Distinguish bundled examples from new measurements.
+
+## Optional MCP
+
+Only if requested, follow [docs/MCP.md](docs/MCP.md) for the specific client. Explain registration scope and dependency installation. Keep the default read-only tools unless the user explicitly asks for reviewed scratchpad drafts. A regular setup needs neither MCP nor a change to the assistant's configuration.
 
 ## Optional AI
 

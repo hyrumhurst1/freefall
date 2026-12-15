@@ -1,13 +1,20 @@
-Freefall | Windows setup
+Freefall | Windows desktop and cross-platform model checks
 
-PASTE INTO CLAUDE CODE ON THE WINDOWS PC
+PASTE INTO CLAUDE CODE OR CODEX
 
-Set up https://github.com/hyrumhurst1/freefall on my Windows PC using its CLAUDE.md, check my hardware, start the app, verify it works and give me the local link.
+Set up https://github.com/hyrumhurst1/freefall on this computer. Follow
+the repo's setup notes, check hardware and load, start the supported mode,
+verify it and give me the local link. Ask before downloads or paid calls.
 
 The assistant needs terminal access. It can set up the app without access
 to your documents, an API key or a GPU. Model downloads are optional.
 
-START WITHOUT AN ASSISTANT
+See docs/MCP.md to connect the optional tools to Claude Code or Codex.
+Setup alone leaves them disabled. Mac and Linux users can run the checks
+below with python3, then use python3 setup_freefall.py --no-browser
+and add /practice to the printed address. Native actions require Windows.
+
+START WITHOUT AN ASSISTANT ON WINDOWS
 Extract the main ZIP and double-click Start.cmd. With Python 3.11+ you
 can also run this from the project folder in PowerShell.
 
@@ -120,21 +127,50 @@ retention policies apply and charges can accrue even on discarded
 previews. Avoid sensitive notes. No remote service is needed for setup.
 
 HARDWARE CHECK
-Read free dedicated GPU memory after opening your usual apps. The
-NorthCUA Nano 9B Q6_K file and F16 vision projector listed below take
-about 7.71 GiB together on disk. Leave headroom for runtime buffers,
-the context cache and any local planner. A larger model can crowd out
-your vision model. Try the same tasks with and without a planner.
+From the project root, run with your usual apps open and before loading
+the model. The check never calls inference or contacts a provider.
 
-    Free GPU memory      Suggested starting point
-    Under 8 GiB          Direct or Cloud. Expect tight space for 9B at 6 bits.
-    8 to 12 GiB          Try a supported smaller quantization, one model.
-    Over 12 GiB          Try NorthCUA Nano 9B first. Measure remaining memory
-                         before adding a local planner.
+    python -m freefall.hardware
+    python -m freefall.hardware --json
 
-These are planning ranges. A compatible server can place some weights in
-system RAM if GPU space is tight. Time a prediction before choosing that
-setup. Capacity alone cannot predict latency.
+The launcher prints the same snapshot. Windows samples CPU use briefly.
+Mac and Linux show one-minute load divided by logical CPUs when available.
+Load is a queue measure and can exceed one per CPU. A busy GPU or CPU can
+skew timings. Repeat with less load before choosing a model. Disk space
+refers to this checkout's drive. Check your actual model drive too.
+
+On Windows and Linux, look at free VRAM on one NVIDIA GPU. The check
+shows the card with the most free VRAM. Make sure your runtime actually
+uses that card. It never sums cards or adds system RAM to VRAM. Missing
+counters can mean an unsupported accelerator or unavailable driver tool.
+Other backends can still work. Use the benchmark to test CPU offload.
+
+On Apple silicon, CPU and GPU share unified memory. The Mac estimate
+counts free plus inactive pages once. Some inactive pages may still be
+needed. Allow 4 GiB extra for the system and display and check memory
+pressure in Activity Monitor. A runtime's GPU allocation limit can be
+lower. Try a compatible Metal build of llama.cpp for local pointing.
+
+    Free NVIDIA VRAM    Estimated Mac available    First candidate
+    Under 8 GiB         Under 12 GiB               Wait or use Cloud on Windows
+    8 to <12 GiB        12 to <16 GiB              Nano 9B Q4_K_M
+    At least 12 GiB     At least 16 GiB            Nano 9B Q6_K
+
+These are conservative planning estimates for one model. On disk the
+community Q4_K_M is about 5.63 GB and Q6_K about 7.36 GB. Both require
+the 0.918 GB F16 projector. Runtime buffers, context cache and a local
+planner use additional memory. Recheck headroom before adding a planner.
+Use Hybrid on Windows if vision fits and remote planning is acceptable.
+Cloud can move both stages off-device. It may incur charges.
+
+NorthCUA Mini is a 35B mixture-of-experts model with about 3B active
+parameters per token. The other weights still need storage and typically
+memory. A lower active count can help decoding, but image processing,
+memory bandwidth and runtime support also matter. At 24 GiB of remaining
+budget the check suggests investigating Mini. Verify the exact weights,
+vision support, runtime and available memory before trying it. Freefall
+has no measured Mini result. Compare against Nano instead of assuming a
+speedup. See https://github.com/beipo-ai/NorthCUA for model details.
 
 CONNECT A MODEL
 Run your own vision-capable server with the model and its matching vision
@@ -157,6 +193,11 @@ If PowerShell scripts are unavailable, run the equivalent command from
 your model folder with llama-server.exe on PATH.
 
     llama-server.exe -m NorthCUA-Nano.Q6_K.gguf --mmproj NorthCUA-Nano.mmproj-f16.gguf --alias northcua-nano --host 127.0.0.1 --port 8080 -c 8192 -ngl 99 -np 1
+
+Start-Model.ps1 is for Q6_K only. For Q4 use the equivalent command
+above with NorthCUA-Nano.Q4_K_M.gguf as the weights file. On a Mac,
+use llama-server instead of llama-server.exe with a compatible build.
+Use one candidate at a time. Stop the old server before reusing its port.
 
 Keep that server open. Freefall uses these loopback defaults.
 
@@ -216,6 +257,22 @@ With the local vision server running and FREEFALL_LOCAL_PLANNER_MODEL
 unset, run the nine-target check from the project folder.
 
     python -m benchmark
+
+To compare two models, use a fresh file for each run. Keep the context,
+runtime settings and usual background load comparable. Run the first
+line with candidate A, change servers, then run the second line.
+
+    python -m benchmark > a.json
+    python -m benchmark > b.json
+    python -m freefall.hardware --compare a.json b.json
+
+Comparison reads saved JSON only. It checks the fixture and recomputes
+hits from the nine coordinates. More hits rank first, followed by more
+valid warm samples and then lower warm median. A failed request can
+still produce a report with a nonzero exit code. Repeat close calls.
+To try the comparison offline with two saved runs from one model, run
+
+    python -m freefall.hardware --compare benchmark/rtx-5070-ti.json
 
 Look for hits and warm_median_ms. Use the latter as --local-ms in the
 calculator. The first request is timed separately from later predictions.

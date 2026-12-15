@@ -6,39 +6,11 @@ import os
 from pathlib import Path
 import platform
 import socket
-import subprocess
 import sys
 import threading
 import webbrowser
 
-
-def gpu_budget():
-    """Available memory is a hint. An unrecognized GPU is not a failed check."""
-    if sys.platform != 'win32':
-        return None
-    binary = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'nvidia-smi.exe'
-    if not binary.is_file():
-        return None
-    try:
-        result = subprocess.run(
-            [str(binary), '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
-            capture_output=True, check=True, timeout=5, text=True,
-            creationflags=subprocess.CREATE_NO_WINDOW)
-        return max(int(line.strip()) for line in result.stdout.splitlines())
-    except (ValueError, OSError, subprocess.SubprocessError):
-        return None
-
-
-def recommendation(mib):
-    if mib is None:
-        return 'No NVIDIA memory reading. Use Direct first. A GPU is optional.'
-    if mib >= 12288:
-        tip = 'NorthCUA Nano Q6_K is a candidate for Local AI. See GUIDE.txt.'
-    elif mib >= 8192:
-        tip = 'For Local AI, consider a smaller quantization and measure memory use.'
-    else:
-        tip = 'Use Direct or opt into Cloud for AI without local inference.'
-    return f'{mib} MiB free on the NVIDIA GPU with the most space. {tip}'
+from freefall.hardware import report, summary
 
 
 def probe(port):
@@ -58,7 +30,8 @@ def probe(port):
     config = json.loads(read('/config'))
     if (not isinstance(config, dict) or not isinstance(config.get('native'), bool)
             or not config.get('token') or b'/native.js' not in read('/')
-            or not read('/native.js') or not read('/native.css')):
+            or not read('/native.js') or not read('/native.css')
+            or not read('/companion.js') or not read('/companion.css')):
         raise RuntimeError('The endpoint is not the Freefall Desktop app.')
     if sys.platform == 'win32' and not config['native']:
         raise RuntimeError('The Windows driver did not load.')
@@ -124,7 +97,7 @@ def main():
     if sys.version_info < (3, 11):
         parser.error('Python 3.11 or newer is required.')
     print(f'Python {platform.python_version()} on {platform.system()}.')
-    print(recommendation(gpu_budget()))
+    print(*summary(report()), sep="\n")
     if os.environ.get('OPENROUTER_API_KEY') and os.environ.get('FREEFALL_PLANNER_MODEL'):
         print('OpenRouter planning is configured. No remote calls made.')
     try:
