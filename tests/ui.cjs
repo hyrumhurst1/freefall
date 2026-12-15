@@ -31,7 +31,7 @@ async function main(){
       if(route.request().method()!=='GET')return route.abort()
       return route.continue()
     })
-    await page.goto(base)
+    await page.goto(base+'/practice')
     await page.waitForSelector('#examples button')
     const click=selector=>page.click(selector)
     const read=selector=>page.innerText(selector)

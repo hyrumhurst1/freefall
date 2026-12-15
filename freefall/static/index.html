@@ -1,91 +1,145 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>Freefall / Playground</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/style.css">
-  <script defer src="/desk.js"></script>
-  <script defer src="/app.js"></script>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="dark">
+ <title>Freefall / Desktop</title>
+ <link rel="icon" href="data:,">
+ <link rel="stylesheet" href="/native.css">
+ <script defer src="/native.js"></script>
 </head>
 <body>
-<svg aria-hidden="true" width="0" height="0" class="symbols">
-  <symbol id="pointer" viewBox="0 0 32 34"><path d="M3 3 28 18 16 19 10 30Z" stroke-linejoin="round" stroke-width="2"/></symbol>
-  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></symbol>
-  <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 18 6-7 4 4 2-2 5 5"/><circle cx="15.5" cy="8.5" r="1"/></symbol>
-  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 1 7"/></symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
-  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
-  <symbol id="guide" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
-  <symbol id="restart" viewBox="0 0 24 24"><path d="M6 9v6q0 3 3 3h11M14 12l6 6-6 5"/></symbol>
+<svg aria-hidden="true" class="icons">
+ <symbol id="display" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></symbol>
+ <symbol id="square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+ <symbol id="swap" viewBox="0 0 24 24"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></symbol>
+ <symbol id="refresh-icon" viewBox="0 0 24 24"><path d="M21 3v6h-6m6 0a9 9 0 1 0 0 6"/></symbol>
+ <symbol id="closeIcon" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="verified" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="protect" viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 4 5 9 9 10 4-1 9-6 9-10V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+ <symbol id="mouse" viewBox="0 0 24 24"><path d="M4 3 9 21l3-8 8-3Z" fill="currentColor" stroke="none"/></symbol>
 </svg>
 <header>
- <nav>
-  <div class="brand"><svg viewBox="0 0 40 36"><path d="M3 15V5H13M30 30h7v-8" stroke="currentColor" fill="none" stroke-width="2.6"/><path d="M10 11 33 21 21 24 17 34Z" fill="currentColor"/></svg>Freefall</div>
-  <span class="slash">/</span><span class="workspace">Playground</span>
-  <button id="showHelp" class="bare"><svg><use href="#guide"/></svg>Setup guide</button>
- </nav>
+ <div class="bar">
+  <div class="brand"><svg viewBox="0 0 40 36"><path d="M3 15V5H13M30 30h7v-8" stroke-width="2.6"/><path d="M10 11 33 21 21 24 17 34Z" fill="currentColor" stroke="none"/></svg>Freefall</div>
+  <nav><span aria-current="page">Desktop</span><a href="/practice" id="practice">Playground</a></nav>
+  <button class="bare" id="guide" aria-label="Setup guide"><svg><use href="#book"/></svg><span>Setup guide</span></button>
+ </div>
 </header>
 <main>
- <section class="stage">
-  <div class="toolbar">
-   <h1><svg><use href="#monitor"/></svg><span id="source">Practice desktop</span></h1>
-   <button id="upload" class="bare"><svg><use href="#image"/></svg>Open screenshot</button>
-   <input id="png" type="file" hidden accept="image/png">
-   <button id="reset" class="bare" aria-label="Reset view" title="Reset view"><svg><use href="#reset-icon"/></svg></button>
-  </div>
-  <div class="screen">
-   <div id="viewport">
-    <canvas width="1200" height="680" aria-label="Practice desktop. Use the command panel to select any listed item."></canvas>
-    <div id="mark"><div class="ping"></div><svg><use href="#pointer"/></svg><span id="tag">Freefall</span></div>
+ <section id="welcome">
+  <div class="intro">
+   <div class="art" aria-hidden="true">
+    <canvas id="ribbon"></canvas>
+    <svg viewBox="0 0 142 142" class="hero">
+      <defs>
+       <linearGradient id="glass" x1="0" x2=".9" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#a0fcde"/><stop offset=".75" stop-color="#5ce0bb"/><stop offset="1" stop-color="#2b8d84"/></linearGradient>
+      </defs>
+      <path d="M20 50V27q0-7 7-7h23m72 72v23q0 7-7 7H92" stroke="#90efcf" stroke-width="3.5"/>
+      <path d="m41 42 80 30-38 11-12 39Z" fill="url(#glass)" stroke="#d6fff0" stroke-width="1.4"/>
+      <path d="m41 42 42 41-12 39Z" fill="#408d82" opacity=".46" stroke="none"/>
+    </svg>
    </div>
+   <h1>Where should we start?</h1>
+   <p id="startHint">Open a fresh note or work in an existing Notepad window. Review each action before it runs.</p>
+   <div class="launch">
+    <button id="resumeStart" class="primary" hidden>Resume session</button>
+    <button id="scratch" class="primary" disabled><svg><use href="#plus"/></svg>New scratchpad</button>
+    <button id="pick" disabled><svg><use href="#display"/></svg>Choose window</button>
+    <a href="/practice" class="primary" id="tryDemo" hidden>Open playground <svg><use href="#arrow"/></svg></a>
+   </div>
+   <p role="alert" class="error" id="launchError"></p>
   </div>
-  <div id="meter">
-   <span><i id="light"></i><b id="phase">Ready</b></span>
-   <span id="xy">1200 × 680</span><span id="ms">No run yet</span>
-  </div>
+  <div class="private"><svg><use href="#protect"/></svg>Only the window you choose. Sharing with AI providers requires your approval.</div>
  </section>
- <aside>
-  <h2>Command</h2>
-  <label for="task">What should the cursor select?</label>
-  <textarea id="task" rows="3" maxlength="500" spellcheck="false">Select Flight plan.pdf</textarea>
-  <div id="examples"></div>
-  <fieldset>
-   <legend>Model route</legend>
-   <div class="tabs">
-    <label><input type="radio" name="route" value="demo" checked><span>Demo</span></label>
-    <label><input type="radio" name="route" value="local"><span>Local</span></label>
-    <label><input type="radio" name="route" value="hybrid"><span>Hybrid</span></label>
-    <label><input type="radio" name="route" value="cloud"><span>Cloud</span></label>
+ <section id="working" hidden>
+  <div class="head">
+   <div class="label"><svg><use href="#display"/></svg><h1 id="targetName"></h1></div>
+   <button id="change" class="bare"><svg><use href="#swap"/></svg>Switch</button>
+   <div class="controls">
+    <span class="status"><i></i><span id="phase" role="status">Ready</span></span>
+    <button id="pause"><svg><use href="#pause-icon"/></svg><span>Pause</span></button>
+    <button id="stop"><svg><use href="#square"/></svg>Stop</button>
    </div>
-  </fieldset>
-  <p id="route"></p>
-  <div class="action">
-   <p id="feedback" aria-live="polite"></p>
-   <button id="run"><span id="verb">Preview click</span><svg><use href="#arrow"/></svg></button>
-   <button id="cancel" class="bare" hidden>Discard preview</button>
   </div>
- </aside>
- <section class="runs">
-  <div class="toolbar"><h2>Run history <span id="count">0</span></h2><span>Current tab only</span></div>
-  <div id="log"><p class="empty">Preview a click to see the target, model and latency here.</p></div>
+  <div class="desk">
+   <div class="surface">
+    <div class="displaybar">
+     <div class="group"><button id="windowView" aria-pressed="true">Window</button><button id="textView" aria-pressed="false">Text</button></div>
+     <button class="bare" id="refresh"><svg><use href="#refresh-icon"/></svg>Refresh</button>
+    </div>
+    <div class="capture">
+     <div id="preview"><img id="screen" alt="Snapshot of the selected editor"><div id="pointer" hidden><svg><use href="#mouse"/></svg></div></div>
+     <pre id="note" hidden></pre>
+    </div>
+    <div class="under"><span id="captured"></span><span id="size"></span></div>
+   </div>
+   <section class="task">
+    <div class="taskbar"><h2 id="commandTitle">Task</h2><select id="mode" aria-label="Model route">
+     <option value="direct">Direct</option><option value="local">Local AI</option><option value="hybrid">Hybrid</option><option value="cloud">Cloud</option>
+    </select></div>
+    <div id="command">
+     <div class="group" id="actions" aria-label="Action" role="group">
+      <button value="append" aria-pressed="true">Append</button>
+      <button value="replace" aria-pressed="false">Replace</button>
+      <button value="find" aria-pressed="false">Find</button>
+      <button value="point" aria-pressed="false">Click</button>
+      <button value="write" aria-pressed="false">Rewrite</button>
+      <button value="answer" aria-pressed="false">Ask</button>
+     </div>
+     <label for="prompt" id="promptLabel"></label>
+     <textarea id="prompt" rows="4" autocomplete="off" spellcheck="false"></textarea>
+     <p id="routeInfo"></p>
+    </div>
+    <div id="review" hidden>
+     <p id="summary"></p>
+     <label id="draftLabel" for="draft">Proposed text</label>
+     <textarea id="draft" rows="6" maxlength="15000" spellcheck="false" autocomplete="off"></textarea>
+     <div id="response" tabindex="0" hidden></div>
+     <p id="expiry"></p>
+    </div>
+    <div class="end">
+     <p id="feedback" role="status"></p>
+     <button id="submit" class="primary"><span>Preview</span><svg><use href="#arrow"/></svg></button>
+     <button id="discard" class="bare" hidden>Discard</button>
+    </div>
+   </section>
+  </div>
+  <section class="activity">
+   <h2>Activity</h2>
+   <ol id="events"></ol>
+  </section>
  </section>
 </main>
-<dialog id="help">
- <h2>Setup guide</h2>
- <p><strong>Demo</strong> uses a fixed list of file and folder names. Try a suggestion, then review the proposed click. Applying it only changes the practice desktop.</p>
- <p><strong>Local</strong> uses a running vision server. Start NorthCUA with its matching vision projector. Use <code>FREEFALL_LOCAL_URL</code> and <code>FREEFALL_LOCAL_MODEL</code> to change servers or models.</p>
- <p><strong>Hybrid</strong> sends your task to an OpenRouter planner. The screen goes to your local model. <strong>Cloud</strong> also sends the practice scene to an OpenRouter vision model. Both routes require a key and an explicit confirmation per preview.</p>
- <p>For provider settings, benchmark instructions and hardware guidance, open <code>GUIDE.txt</code> in the project folder.</p>
- <p>Use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to preview. Press <kbd>Esc</kbd> to dismiss a proposal. Your real mouse stays under your control.</p>
- <form method="dialog"><button>Got it</button></form>
+<dialog id="chooser">
+ <div class="dialoghead"><h2>Choose a window</h2><button class="bare close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></div>
+ <p>Select a note to see its text and a snapshot here. Avoid private documents.</p>
+ <div id="windows"></div>
+ <button class="bare" id="scan"><svg><use href="#refresh-icon"/></svg>Refresh list</button>
 </dialog>
-<dialog id="confirm">
- <h2>Approve this request?</h2><p id="details"></p>
- <p id="terms">OpenRouter and the selected providers can process this data. Usage charges may apply.</p>
- <form method="dialog"><button value="no" class="bare">Cancel</button><button value="yes" id="accept">Send once</button></form>
+<dialog id="consent">
+ <h2>Send to OpenRouter?</h2>
+ <p id="share"></p>
+ <div id="sharedText"></div>
+ <img id="sharedScreen" alt="Image to send" hidden>
+ <p>Your data goes to OpenRouter and the selected providers. Charges and their data policies may apply.</p>
+ <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="allow" class="primary">Send once</button></form>
+</dialog>
+<dialog id="help">
+ <div class="dialoghead"><h2>Getting started</h2><button class="bare close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></div>
+ <h3>Desktop</h3>
+ <p>Open a scratchpad or select a Notepad window. Choose a task, review the proposal and approve the change. Use Refresh if you edit the note outside Freefall. Stop clears the session and leaves the note open.</p>
+ <h3>Model routes</h3>
+ <p><b>Direct</b> uses Windows controls without an AI model. <b>Local AI</b> needs a running local server. Use <code>Start-Model.ps1</code> with NorthCUA and its vision projector.</p>
+ <p><b>Hybrid</b> uses an OpenRouter planner with local vision. <b>Cloud</b> uses OpenRouter. Set <code>OPENROUTER_API_KEY</code>, <code>FREEFALL_PLANNER_MODEL</code> and, for cloud vision, <code>FREEFALL_CLOUD_MODEL</code> before starting Freefall. See <code>GUIDE.txt</code> in the project folder.</p>
+ <h3>Shortcuts</h3>
+ <p><kbd>Ctrl + Enter</kbd> previews a task. <kbd>Esc</kbd> discards a proposal or pauses a session. Approval always needs a separate action.</p>
+ <p><a href="/practice">Open the playground</a> to practice pointing and test a PNG.</p>
 </dialog>
 </body>
 </html>

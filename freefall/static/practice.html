@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Freefall / Playground</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/desk.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" class="symbols">
+  <symbol id="pointer" viewBox="0 0 32 34"><path d="M3 3 28 18 16 19 10 30Z" stroke-linejoin="round" stroke-width="2"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m4 18 6-7 4 4 2-2 5 5"/><circle cx="15.5" cy="8.5" r="1"/></symbol>
+  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 1 7"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+  <symbol id="guide" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+  <symbol id="restart" viewBox="0 0 24 24"><path d="M6 9v6q0 3 3 3h11M14 12l6 6-6 5"/></symbol>
+</svg>
+<header>
+ <nav>
+  <div class="brand"><svg viewBox="0 0 40 36"><path d="M3 15V5H13M30 30h7v-8" stroke="currentColor" fill="none" stroke-width="2.6"/><path d="M10 11 33 21 21 24 17 34Z" fill="currentColor"/></svg>Freefall</div>
+  <a href="/" class="bare" id="desktop-link">Desktop</a>
+  <button id="showHelp" class="bare"><svg><use href="#guide"/></svg>Setup guide</button>
+ </nav>
+</header>
+<main>
+ <section class="stage">
+  <div class="toolbar">
+   <h1><svg><use href="#monitor"/></svg><span id="source">Practice desktop</span></h1>
+   <button id="upload" class="bare"><svg><use href="#image"/></svg>Open screenshot</button>
+   <input id="png" type="file" hidden accept="image/png">
+   <button id="reset" class="bare" aria-label="Reset view" title="Reset view"><svg><use href="#reset-icon"/></svg></button>
+  </div>
+  <div class="screen">
+   <div id="viewport">
+    <canvas width="1200" height="680" aria-label="Practice desktop. Use the command panel to select any listed item."></canvas>
+    <div id="mark"><div class="ping"></div><svg><use href="#pointer"/></svg><span id="tag">Freefall</span></div>
+   </div>
+  </div>
+  <div id="meter">
+   <span><i id="light"></i><b id="phase">Ready</b></span>
+   <span id="xy">1200 × 680</span><span id="ms">No run yet</span>
+  </div>
+ </section>
+ <aside>
+  <h2>Command</h2>
+  <label for="task">What should the cursor select?</label>
+  <textarea id="task" rows="3" maxlength="500" spellcheck="false">Select Flight plan.pdf</textarea>
+  <div id="examples"></div>
+  <fieldset>
+   <legend>Model route</legend>
+   <div class="tabs">
+    <label><input type="radio" name="route" value="demo" checked><span>Demo</span></label>
+    <label><input type="radio" name="route" value="local"><span>Local</span></label>
+    <label><input type="radio" name="route" value="hybrid"><span>Hybrid</span></label>
+    <label><input type="radio" name="route" value="cloud"><span>Cloud</span></label>
+   </div>
+  </fieldset>
+  <p id="route"></p>
+  <div class="action">
+   <p id="feedback" aria-live="polite"></p>
+   <button id="run"><span id="verb">Preview click</span><svg><use href="#arrow"/></svg></button>
+   <button id="cancel" class="bare" hidden>Discard preview</button>
+  </div>
+ </aside>
+ <section class="runs">
+  <div class="toolbar"><h2>Run history <span id="count">0</span></h2><span>Current tab only</span></div>
+  <div id="log"><p class="empty">Preview a click to see the target, model and latency here.</p></div>
+ </section>
+</main>
+<dialog id="help">
+ <h2>Setup guide</h2>
+ <p><strong>Demo</strong> uses a fixed list of file and folder names. Try a suggestion, then review the proposed click. Applying it only changes the practice desktop.</p>
+ <p><strong>Local</strong> uses a running vision server. Start NorthCUA with its matching vision projector. Use <code>FREEFALL_LOCAL_URL</code> and <code>FREEFALL_LOCAL_MODEL</code> to change servers or models.</p>
+ <p><strong>Hybrid</strong> sends your task to an OpenRouter planner. The screen goes to your local model. <strong>Cloud</strong> also sends the practice scene to an OpenRouter vision model. Both routes require a key and an explicit confirmation per preview.</p>
+ <p>For provider settings, benchmark instructions and hardware guidance, open <code>GUIDE.txt</code> in the project folder.</p>
+ <p>Use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to preview. Press <kbd>Esc</kbd> to dismiss a proposal. Your real mouse stays under your control.</p>
+ <form method="dialog"><button>Got it</button></form>
+</dialog>
+<dialog id="confirm">
+ <h2>Approve this request?</h2><p id="details"></p>
+ <p id="terms">OpenRouter and the selected providers can process this data. Usage charges may apply.</p>
+ <form method="dialog"><button value="no" class="bare">Cancel</button><button value="yes" id="accept">Send once</button></form>
+</dialog>
+</body>
+</html>

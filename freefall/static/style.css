@@ -104,3 +104,4 @@ form{justify-content:flex-end;gap:16px}
 }
 @media(max-width:400px){#upload svg{display:none}#upload{padding:3px}#examples{gap:4px}#examples button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#desktop-link{font-size:14px}
