@@ -103,6 +103,7 @@
       <button value="transfer"><svg><use href="#swap"/></svg>Bring in another note</button>
      </div>
      <div id="sourcePanel" hidden>
+      <button id="newSource" class="bare" hidden>New source scratchpad</button>
       <button id="chooseSource"><svg><use href="#display"/></svg><span>Choose source note</span></button>
       <pre id="sourceText" hidden></pre>
      </div>
@@ -141,7 +142,7 @@
      </div>
      <div id="matches"></div>
     </div>
-    <div class="under" id="folderInfo">Only filenames, dates and sizes are listed. Files stay on this PC.</div>
+    <div class="under" id="folderInfo">Only filenames, dates and sizes are listed. Files stay on this computer.</div>
    </section>
    <section class="task">
     <div class="taskbar"><h2 id="fileHeading">Organize a recording</h2></div>
@@ -186,15 +187,15 @@
 <dialog id="help">
  <div class="dialoghead"><h2>Getting started</h2><button class="bare close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></div>
  <h3>Desktop</h3>
- <p>Open a scratchpad or select a Notepad window. Choose a task, review the proposal and approve the change. Use Refresh if you edit the note outside Freefall. Stop clears the session and leaves the note open.</p>
+ <p id="desktopHelp">Open a scratchpad or select a Notepad window. Choose a task, review the proposal and approve the change. Use Refresh if you edit the note outside Freefall. Stop clears the session and leaves the note open.</p>
  <h3>Two notes and live updates</h3>
  <p>Choose the destination first. Bring in another note appends a copy and selects it. Direct copies the original. AI can transform the source first. Watch checks only your selected destination about every 1.5 seconds for up to 20 minutes. Hiding the tab stops Watch.</p>
  <h3>Voice and companion</h3>
- <p>Float keeps a small window on top in supported desktop Chrome and Edge browsers. Listen starts the Windows speech recognizer for up to 45 seconds. Say “append” or “find” followed by text, then say “preview”. Say “pause”, “stop” or “mic off” to interrupt. Voice cannot approve changes or send data to providers. You can always type.</p>
+ <p id="voiceHelp">Float keeps a small window on top in supported desktop Chrome and Edge browsers. Listen starts the Windows speech recognizer for up to 45 seconds. Say “append” or “find” followed by text, then say “preview”. Say “pause”, “stop” or “mic off” to interrupt. Voice cannot approve changes or send data to providers. You can always type.</p>
  <h3>Recordings</h3>
  <p>Select Recordings at startup. Search Downloads or choose a folder, inspect the destination and approve moving one recording. Review undo is available until another move or session exit.</p>
  <h3>Model routes</h3>
- <p><b>Direct</b> uses Windows controls without an AI model. <b>Local AI</b> needs a running local server. Use <code>Start-Model.ps1</code> with NorthCUA and its vision projector.</p>
+ <p id="modelHelp"><b>Direct</b> uses Windows controls without an AI model. <b>Local AI</b> needs a running local server. Use <code>Start-Model.ps1</code> with NorthCUA and its vision projector.</p>
  <p><b>Hybrid</b> uses an OpenRouter planner with local vision. <b>Cloud</b> uses OpenRouter. Set <code>OPENROUTER_API_KEY</code>, <code>FREEFALL_PLANNER_MODEL</code> and, for cloud vision, <code>FREEFALL_CLOUD_MODEL</code> before starting Freefall. See <code>GUIDE.txt</code> in the project folder.</p>
  <h3>Shortcuts</h3>
  <p><kbd>Ctrl + Enter</kbd> previews a task. <kbd>Esc</kbd> discards a proposal or pauses a session. Approval always needs a separate action.</p>

@@ -10,11 +10,13 @@ import re
 import secrets
 import stat
 import subprocess
+import sys
 import threading
 import time
 from uuid import UUID
 
 from .folder import PRIVATE
+from . import mac_files
 from .model import ModelError
 
 
@@ -28,6 +30,8 @@ FIELDS = {'scan': {'source', 'task'}, 'plan': {'id'}, 'apply': {'token', 'confir
 
 
 def _pick(source):
+    if sys.platform == 'darwin':
+        return mac_files.pick(source)
     if source == 'downloads':
         # FOLDERID_Downloads. Do not verify remote redirections in the shell.
         guid = UUID('374de290-123f-4565-9164-39c4925e467b')
@@ -56,6 +60,10 @@ def _pick(source):
 
 
 def _validate_root(root):
+    if sys.platform == 'darwin':
+        if PRIVATE.search(str(root)) or SYNC.search(str(root)):
+            raise ModelError('Choose a local non-sensitive folder.')
+        return mac_files.validate(root)
     if (not root.is_absolute() or not re.fullmatch('[A-Za-z]:', root.drive)
             or not root.name or PRIVATE.search(str(root)) or SYNC.search(str(root))
             or any(p.startswith('.') or p.endswith((' ', '.')) or ':' in p
@@ -99,6 +107,8 @@ def _rename(handle, destination):
 
 
 def _folder(stack, path):
+    if sys.platform == 'darwin':
+        return mac_files.folder(path)
     stack.enter_context(_handle(path))
     info = path.lstat()
     if (not stat.S_ISDIR(info.st_mode) or not info.st_ino
@@ -118,7 +128,8 @@ def _root(stack, root):
 def _media(path):
     info = path.lstat()
     if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_ino
-            or not info.st_size or info.st_file_attributes & BLOCK):
+            or not info.st_size or (mac_files.hidden(info) if sys.platform == 'darwin'
+                                     else info.st_file_attributes & BLOCK)):
         raise ModelError('The recording is unavailable. Search again.')
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
 
@@ -176,12 +187,15 @@ class Recording:
         if reverse:
             src, dst = dst, src
         with ExitStack() as stack:
-            self.checked(stack, reverse=reverse, create=not reverse)
+            self.checked(stack, reverse=reverse, create=not reverse and sys.platform!='darwin')
             _vacant(dst)
-            with _handle(src, media=True) as handle:
-                if _media(src) != self.stamp:
-                    raise ModelError('The recording changed. Search again.')
-                _rename(handle, dst)
+            if sys.platform == 'darwin':
+                mac_files.move(stack, self, reverse)
+            else:
+                with _handle(src, media=True) as handle:
+                    if _media(src) != self.stamp:
+                        raise ModelError('The recording changed. Search again.')
+                    _rename(handle, dst)
             try:
                 _vacant(src)
                 if _media(dst) != self.stamp:
@@ -261,8 +275,8 @@ class Organizer:
         if command == 'cancel':
             self.interrupt('cancel')
             return {'cancelled': True}
-        if os.name != 'nt':
-            raise ModelError('Organizing recordings requires Windows.')
+        if os.name != 'nt' and sys.platform != 'darwin':
+            raise ModelError('Organizing recordings requires Windows or macOS.')
         with self.lock:
             if self.paused:
                 raise ModelError('Resume Freefall first.')
@@ -322,8 +336,11 @@ class Organizer:
         if command == 'show':
             with ExitStack() as stack:
                 item.checked(stack, reverse=True)
-                subprocess.Popen([str(Path(os.environ['SystemRoot']) / 'explorer.exe'),
-                                  '/select,', str(item.destination)], shell=False)
+                if sys.platform == 'darwin':
+                    subprocess.Popen(['/usr/bin/open','-R',str(item.destination)],shell=False)
+                else:
+                    subprocess.Popen([str(Path(os.environ['SystemRoot']) / 'explorer.exe'),
+                                      '/select,', str(item.destination)], shell=False)
             return dict(shown=True, name=item.source.name)
         result = item.move(True)
         self.receipt = self.pending = None

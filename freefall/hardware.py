@@ -155,8 +155,9 @@ def _recommend(info):
     free = memory["available_gib"]
     warnings = info["warnings"]
     windows = info["platform"] == "Windows"
-    if not windows:
-        warnings.append("Native editor actions require Windows. Use /practice or the pointing benchmark.")
+    mac = info["platform"] == "Darwin"
+    if not windows and not mac:
+        warnings.append("Native editor actions require Windows or macOS. Use /practice or the pointing benchmark.")
     if (info["cpu_busy_pct"] or 0) >= 85 or (info["load_per_cpu"] or 0) >= 1:
         warnings.append("High CPU load. Repeat the benchmark at idle and with your usual apps running.")
     if gpu and (gpu["utilization_pct"] or 0) >= 85:
@@ -173,6 +174,7 @@ def _recommend(info):
         warnings.append("Available system memory is unknown. Check headroom before loading a model.")
 
     prefix = ("Start with Direct for offline Windows actions. " if windows else
+              "Start with Direct in a Mac scratchpad after Mac setup. " if mac else
               "Start with the scripted playground. ")
     if memory["unified"]:
         # Reserve extra capacity for the OS and display on a shared pool.
@@ -187,12 +189,12 @@ def _recommend(info):
         warnings.append("No dedicated NVIDIA reading. Other accelerators or CPU inference may still work.")
     if low_ram or budget < 8:
         return prefix + ("Cloud can supply AI with approval and possible charges. Hybrid still needs local vision."
-                         if windows else "Try local pointing only with a compatible server and verified headroom.")
+                         if windows or mac else "Try local pointing only with a compatible server and verified headroom.")
     quant = "Q6_K" if budget >= 12 else "Q4_K_M"
     advice = f"Test NorthCUA Nano 9B {quant} with the F16 projector on {runtime}. "
     if budget >= 24:
         advice += ("If supported and the full weights fit, compare Mini 35B (3B active) on the same fixture. ")
-    if windows:
+    if windows or mac:
         advice += "Hybrid keeps pointing local and sends planning to OpenRouter with approval."
     return prefix + advice.strip()
 

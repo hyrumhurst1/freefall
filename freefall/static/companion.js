@@ -14,7 +14,7 @@ function syncCompanion(locked,review) {
   $('change').hidden=files
   $('pin').hidden=files
   $('sourcePanel').hidden=action!=='transfer'
-  $('chooseSource').disabled=locked
+  $('newSource').disabled=$('chooseSource').disabled=locked
   $('watch').disabled=locked||(!watchId&&review)
   setPressed($('watch'),watchId)
   put($('watch').querySelector('span'),watchId?'Watching':'Watch')
@@ -44,6 +44,11 @@ function readSource(entry){
   })
 }
 $('chooseSource').onclick=()=>list(true)
+$('newSource').onclick=()=>run('Opening',async current=>{
+  clearSource()
+  const note=await request('scratch')
+  if(current())setMessage('Type or paste your source into '+note.label+', then choose it as the source note.')
+})
 
 function unwatch() {
   watchId=null
@@ -200,6 +205,8 @@ function syncMini(){
   put(get('miniStatus'),msg.textContent||$('summary').textContent||$('routeInfo').textContent)
   get('miniStatus').classList.toggle('error',msg.classList.contains('error'))
   setPressed(get('miniMic'),mic)
+  get('miniMic').hidden=cfg.platform==='darwin'
+  get('miniHeard').hidden=cfg.platform==='darwin'
   get('miniMic').disabled=$('listen').disabled
   put(get('miniMic'),mic?'Mic off':'Listen')
   put(get('miniPreview'),needsMain?'Review in Freefall':$('submit').querySelector('span').textContent)
@@ -266,7 +273,7 @@ function clearFiles(){
   $('matches').replaceChildren()
   $('fileSteps').replaceChildren()
   $('fileFrom').textContent=$('fileTo').textContent=''
-  $('folderInfo').textContent='Only filenames, dates and sizes are listed. Files stay on this PC.'
+  $('folderInfo').textContent='Only filenames, dates and sizes are listed. Files stay on this computer.'
   $('resultCount').textContent=''
   $('recordingIntro').hidden=false
 }
@@ -358,7 +365,7 @@ $('undoFile').onclick=()=>{
 }
 $('showFile').onclick=()=>run('Locating',async current=>{
   const result=await request('/files/show',{undo:receipt.undo,confirm:true})
-  if(current()&&result.shown)setMessage('Selected '+result.name+' in Explorer.')
+  if(current()&&result.shown)setMessage('Selected '+result.name+(cfg.platform==='darwin'?' in Finder.':' in Explorer.'))
 })
 $('moveFile').onclick=()=>run('Moving',async current=>{
   if(!filePlan||!document.hasFocus()||document.hidden)throw Error('Focus Freefall and preview again.')

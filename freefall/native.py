@@ -1,7 +1,8 @@
-"""Reviewed, single-use actions on one explicitly selected Windows note."""
+"""Reviewed, single-use actions on one explicitly selected note."""
 import base64
 import os
 import secrets
+import sys
 import threading
 import time
 
@@ -12,6 +13,13 @@ if os.name == 'nt':
     from . import win_editor
 else:
     win_editor = None
+
+
+def default_driver():
+    if sys.platform == 'darwin':
+        from .mac_editor import MacEditor, installed
+        return MacEditor() if installed() else None
+    return win_editor
 
 
 def clean(text, size=15000, *, allow_blank=True):
@@ -48,8 +56,8 @@ def compose(instruction, note, action, remote, boundary):
 
 class Session:
     """Token state stays in memory. Only the original server-side action can commit."""
-    def __init__(self, driver=win_editor):
-        self.driver = driver
+    def __init__(self, driver=None):
+        self.driver = default_driver() if driver is None else driver
         self.lock = threading.RLock()
         self.epoch = 0
         self.paused = False
@@ -142,7 +150,7 @@ class Session:
         if command in ('pause', 'stop', 'resume', 'unwatch'):
             return self.interrupt(command)
         if not self.driver:
-            raise ModelError('Native editor access requires Windows.')
+            raise ModelError('Run setup_freefall.py --check to check native editor support.')
         with self.lock:
             epoch = self.epoch
             self.guard(epoch)
@@ -188,7 +196,7 @@ class Session:
                 raise ModelError('Refresh the editor to see the current document.')
             return self.plan(target, snapshot, msg, epoch)
         if command != 'apply':
-            raise ModelError('Unknown Windows request.')
+            raise ModelError('Unknown editor request.')
         if (not pending or msg.get('token') != pending[0] or msg.get('confirm') is not True
                 or time.monotonic() > pending[1]):
             raise ModelError('This preview has expired or is unconfirmed. Request a new one.')
@@ -265,7 +273,7 @@ class Session:
         guard = lambda: self.guard(epoch)
         guard()
         width, height = snapshot['rect'][:2]
-        result = dict(action=action, x=None, y=None, model='Windows', steps=[], token=None,
+        result = dict(action=action, x=None, y=None, model='macOS' if sys.platform=='darwin' else 'Windows', steps=[], token=None,
                       before=before, after=before, plan='', events=['Checked the selected editor.'])
         events, steps = result['events'], result['steps']
         if action == 'transfer':

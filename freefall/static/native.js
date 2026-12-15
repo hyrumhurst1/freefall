@@ -128,14 +128,14 @@ function update() {
   const missing=remote()&&(!cfg.key||!cfg.planner||(route==='cloud'&&action==='point'&&!cfg.cloud))
   $('routeInfo').textContent=missing?'OpenRouter needs a key and model IDs. Open Setup guide.':({
     direct:center()?'Preview a click in the center of the editor. No AI required.':
-      action==='find'?'Select the first exact match, including capitalization.':'Uses Windows directly. Review the full text before applying.',
-    local:'Stays on this PC. '+(needsAI()?(cfg.local_planner||cfg.local):cfg.local)+'.',
+      action==='find'?'Select the first exact match, including capitalization.':'Uses the editor directly. Review the full text before applying.',
+    local:'Stays on this computer. '+(needsAI()?(cfg.local_planner||cfg.local):cfg.local)+'.',
     hybrid:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter planner with local vision. Review what leaves this PC.',
     cloud:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter handles vision. Review data before sending.'
   })[route]
   if (!missing&&action==='transfer') $('routeInfo').textContent=route==='direct'
     ?'Append the source as written. Both notes are rechecked before the change.'
-    :remote()?'Only the instruction and source text go to OpenRouter after review.':'Transform the source on this PC before appending it.'
+    :remote()?'Only the instruction and source text go to OpenRouter after review.':'Transform the source on this computer before appending it.'
   const buttonText=review?(edited()?'Preview edits':({
     point:'Approve click',find:'Select match',append:'Approve append',replace:'Approve replacement',
     transfer:'Approve transfer',write:'Approve replacement',answer:'Ask another question'
@@ -214,7 +214,7 @@ async function list(forSource=false) {
     const windows=result.windows.filter(w=>!forSource||w.id!==selected.id)
     if (!current()) return
     container.replaceChildren()
-    if(!windows.length) container.textContent=forSource?'Open another Notepad window, then refresh the list.':'No supported windows found. Open Notepad or start a scratchpad.'
+    if(!windows.length) container.textContent=cfg.platform==='darwin'?'No other Freefall notes. Open a new scratchpad first.':forSource?'Open another Notepad window, then refresh the list.':'No supported windows found. Open Notepad or start a scratchpad.'
     for(const item of windows) {
       const option=document.createElement('button')
       option.textContent=item.label
@@ -369,6 +369,19 @@ async function init() {
       $('scratch').hidden=$('pick').hidden=true
       $('tryDemo').hidden=false
       $('startHint').textContent='Desktop control requires Windows. Try the playground here to test pointing and screenshots.'
+    }
+    if(cfg.platform==='darwin'){
+      $('startHint').textContent=cfg.native
+        ?'Open a native Mac scratchpad or combine two notes. Review each change before it runs.'
+        :'Install the Mac runtime with bash Start-Mac.command --install --check. Or try the playground.'
+      $('desktopHelp').textContent='This Mac session can read only its own scratchpads. Paste in a copy from TextEdit. Copy anything you want to keep before closing. Click positions the caret inside a selected note.'
+      $('voiceHelp').textContent='Float works in browsers with Document Picture-in-Picture. Windows dictation is unavailable on Mac. Type your instructions.'
+      $('modelHelp').textContent='Direct uses native Mac text controls. Local AI uses your computer’s model server. See docs/MAC.md for setup.'
+      document.querySelector('.voiceBox').hidden=true
+      $('showFile').textContent='Show in Finder'
+      $('newSource').hidden=false
+      const click=document.querySelector('#actions [value=point]')
+      click.textContent='Place cursor'
     }
     update()
   } catch {setMessage('Start the local Freefall server and reload this tab.',true)}

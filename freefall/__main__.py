@@ -4,6 +4,7 @@ import base64
 import binascii
 import json
 import secrets
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +35,8 @@ class LocalServer(ThreadingHTTPServer):
     def server_close(self):
         if hasattr(self, 'session'):
             self.session.interrupt('stop')
+            if sys.platform == 'darwin' and self.session.driver:
+                self.session.driver.disconnect()
             self.files_task.interrupt('stop')
             voice.run('stop', {})
         super().server_close()
@@ -70,6 +73,7 @@ class App(BaseHTTPRequestHandler):
         if path == '/config':
             folder = self.server.folder
             return self.respond(200, dict(settings(), token=self.server.token,
+                                           platform=sys.platform,
                                            native=bool(self.server.session.driver), paused=self.server.session.paused,
                                            files=folder.public() if folder else None))
         if path not in STATIC:

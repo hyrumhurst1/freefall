@@ -37,8 +37,8 @@ class HardwareTests(unittest.TestCase):
                                               unified=True, pressure='normal'))
         self.assertIn('Metal', data['recommendation'])
         self.assertIn('compare Mini', data['recommendation'])
-        self.assertIn('require Windows', ' '.join(data['warnings']))
-        self.assertNotIn('Start with Direct', data['recommendation'])
+        self.assertNotIn('require Windows', ' '.join(data['warnings']))
+        self.assertIn('Mac scratchpad', data['recommendation'])
 
     def test_memory_pressure_overrides_a_large_mac(self):
         with patch.object(hw.sys, 'platform', 'darwin'), patch.object(hw.platform, 'system', return_value='Darwin'), \

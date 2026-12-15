@@ -70,8 +70,15 @@ def launch(port, check, no_browser):
         try:
             native = probe(app.server_port)
             print('Desktop UI and loopback checks passed.', flush=True)
-            if not native:
-                print('Windows is required for native editor actions.')
+            if sys.platform == 'darwin':
+                if native:
+                    print('Mac scratchpads enabled. No global screen or accessibility permissions needed.')
+                else:
+                    print('Mac scratchpads need PyObjC. Run bash Start-Mac.command --install to set up.')
+                    if check:
+                        raise RuntimeError('Mac scratchpad runtime missing. See docs/MAC.md.')
+            elif not native:
+                print('Use /practice on this system. Native editors support Windows and macOS.')
             if check:
                 return
             url = f'http://127.0.0.1:{app.server_port}/'
