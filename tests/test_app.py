@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from freefall import folder, model
-from freefall.__main__ import server
+from freefall.__main__ import server, SLOT
 
 # Valid 1x1 PNG header and image, no files or credentials required.
 PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==')
@@ -179,6 +179,29 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.send('/preview',{},self.headers|{field:'wrong'})[0],403)
         self.assertEqual(self.send('/preview',{},self.headers|{'Content-Type':'text/plain'})[0],415)
         self.assertEqual(self.send('/reveal',{'confirm':True})[0],400)
+
+    def test_companion_routes_require_loopback_auth(self):
+        for path in ('/files/scan','/voice/start','/native/watch','/native/reference'):
+            self.assertEqual(self.send(path,{},self.headers|{'Origin':'https://untrusted.invalid'})[0],403)
+
+    @patch('freefall.__main__.voice.run',return_value={'listening': False})
+    def test_interrupt_does_not_wait_for_planner(self, voice):
+        files = self.server.files_task = Mock()
+        files.run.return_value = {'cancelled':True}
+        with SLOT:
+            self.assertEqual(self.send('/native/plan',{})[0],409)
+            self.assertEqual(self.send('/voice/poll',{})[0],200)
+            self.assertEqual(self.send('/native/pause',{})[0],200)
+            files.interrupt.assert_called_with('pause')
+            voice.assert_called_with('stop',{})
+            self.assertEqual(self.send('/files/cancel',{})[0],200)
+        self.assertEqual(self.send('/voice/start',{})[0],400)
+        self.assertEqual(self.send('/files/scan',{})[0],400)
+        files.run.assert_called_once_with('cancel',{})
+        self.assertEqual(self.send('/native/resume',{})[0],200)
+        files.interrupt.assert_called_with('resume')
+        self.assertEqual(self.send('/native/stop',{})[0],200)
+        files.interrupt.assert_called_with('stop')
 
     @patch('freefall.__main__.ground', return_value={'x':0,'y':0})
     def test_opt_in(self, ground):

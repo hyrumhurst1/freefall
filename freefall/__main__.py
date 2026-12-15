@@ -13,15 +13,30 @@ from urllib.parse import urlsplit
 from .model import ModelError, ground, settings
 from .folder import choose
 from .native import Session
+from .file_tasks import Organizer
+from . import voice
 
 ROOT = Path(__file__).with_name('static')
 STATIC = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/desk.js': 'desk.js'}
 STATIC.update({'/practice':'practice.html','/native.js':'native.js','/native.css':'native.css'})
+STATIC.update({'/companion.js':'companion.js','/companion.css':'companion.css'})
 NATIVE = {'/native/'+name:name for name in
-          ('windows','scratch','observe','plan','apply','pause','resume','stop')}
+          ('windows','scratch','observe','plan','apply','pause','resume','stop',
+           'watch','tick','unwatch','reference')}
+FILES = {'/files/'+name:name for name in ('scan','plan','apply','undo','cancel','show')}
+VOICE = {'/voice/'+name:name for name in ('start','poll','stop')}
 STATIC['/geist.woff2'] = 'geist.woff2'
 TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2'}
 SLOT = threading.BoundedSemaphore(1)
+
+
+class LocalServer(ThreadingHTTPServer):
+    def server_close(self):
+        if hasattr(self, 'session'):
+            self.session.interrupt('stop')
+            self.files_task.interrupt('stop')
+            voice.run('stop', {})
+        super().server_close()
 
 
 class App(BaseHTTPRequestHandler):
@@ -67,12 +82,15 @@ class App(BaseHTTPRequestHandler):
                 or self.headers.get('X-Freefall') != self.server.token):
             return self.respond(403, {'error':'Reload the local app and try again.'})
         native = NATIVE.get(self.path)
-        if not native and self.path not in ('/preview', '/reveal'):
+        files = FILES.get(self.path)
+        mic = VOICE.get(self.path)
+        if not (native or files or mic) and self.path not in ('/preview', '/reveal'):
             return self.respond(404, {'error':'Unknown route.'})
         if self.headers.get_content_type() != 'application/json':
             return self.respond(415, {'error':'Expected JSON.'})
-        interrupted = native in ('pause','resume','stop')
-        if not interrupted and not SLOT.acquire(blocking=False):
+        interrupted = native in ('pause','resume','stop','unwatch') or files == 'cancel' or mic == 'stop'
+        needs_slot = not interrupted and not mic
+        if needs_slot and not SLOT.acquire(blocking=False):
             return self.respond(409, {'error':'One preview is already running.'})
         try:
             self.connection.settimeout(10)
@@ -82,8 +100,27 @@ class App(BaseHTTPRequestHandler):
             msg = json.loads(self.rfile.read(length))
             if not isinstance(msg,dict):
                 raise ModelError('Expected an object.')
+            if not interrupted and self.server.session.paused:
+                raise ModelError('Resume Freefall before starting a task.')
             if native:
-                return self.respond(200, self.server.session.run(native,msg))
+                result = self.server.session.run(native,msg)
+                if native in ('pause','resume','stop'):
+                    self.server.files_task.interrupt(native)
+                    if self.server.folder:
+                        self.server.folder.pending = None
+                    if native != 'resume':
+                        voice.run('stop', {})
+                return self.respond(200, result)
+            if files:
+                return self.respond(200, self.server.files_task.run(files, msg))
+            if mic:
+                # Dictated stop must be able to interrupt a long planning call.
+                epoch = self.server.session.epoch
+                result = voice.run(mic, msg)
+                if mic == 'start' and (self.server.session.epoch != epoch or self.server.session.paused):
+                    voice.run('stop', {})
+                    raise ModelError('Voice recording cancelled.')
+                return self.respond(200, result)
             folder = self.server.folder
             if self.path == '/reveal':
                 if not folder or msg.get('confirm') is not True:
@@ -112,13 +149,14 @@ class App(BaseHTTPRequestHandler):
             self.respond(400, {'error':'The editor is unavailable. Refresh your window list.'
                                       if native else 'The folder or Explorer is unavailable. Restart and try again.'})
         finally:
-            if not interrupted:
+            if needs_slot:
                 SLOT.release()
 
 
 def server(port, folder=None):
-    app = ThreadingHTTPServer(('127.0.0.1', port), App)
+    app = LocalServer(('127.0.0.1', port), App)
     app.folder = folder
+    app.files_task = Organizer()
     app.session = Session()
     app.authority = '127.0.0.1:' + str(app.server_port)
     app.token = secrets.token_urlsafe(32)

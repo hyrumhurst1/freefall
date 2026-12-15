@@ -306,7 +306,8 @@ def perform(t, snapshot, proposal, boundary):
         message(t.edit, 0xB7)
         if read(t) != before or selection(t) != (start, end):
             raise ModelError('Could not verify the selected text.')
-        return ['Selected the first exact match.', 'Verified its start and end in the editor.']
+        what = 'the new text' if proposal.get('appended') else 'the first exact match'
+        return [f'Selected {what}.', 'Verified its start and end in the editor.']
     if action not in ('replace', 'append', 'write'):
         raise ModelError('Unknown editor action.')
     insertion = after[len(before):] if action == 'append' else after
@@ -340,6 +341,12 @@ def find_range(t, before, query):
         raise ModelError('No exact match. Check the spelling and capitalization.')
     return (units(native_text(t, before[:found])), units(native_text(t, before[:found+len(query)])))
 
+
+def appended_range(t, before, after):
+    start = len(before)
+    if before and not before.endswith('\n'):
+        start += 1
+    return units(native_text(t, after[:start])), units(native_text(t, after))
 
 
 _pads = {}

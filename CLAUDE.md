@@ -16,4 +16,6 @@ Direct uses real Windows controls without a model. Tell the user what is ready a
 - **Cloud**. A basic laptop can use OpenRouter. Get permission before enabling paid services. Ask the user to set their key privately in the app's environment. Never request a key in chat, read it out, save it to a file or commit it. Choose model IDs with the user. Ask and Rewrite require only a planner and key. Cloud Click needs image support and a single normalized target as described in GUIDE.txt. Never send a test prompt, editor text or screenshot to an outside provider without consent.
 - **Hybrid**. The planner runs through OpenRouter and visual pointing still needs the local server. Explain that Ask and Rewrite share full note text. Keep paid checks separate from the offline startup check.
 
+For a basic laptop, point the user to the masked PowerShell example in README. Let them run it in their own terminal. Transfer shares only the chosen source text and task with the remote model. Local observation, dictation and file organization are optional. Leave them off during setup. Do not start a microphone, watch a window or scan recordings as a startup test.
+
 Do not change security settings, add startup jobs, expose the app to the network or operate personal windows as part of setup.

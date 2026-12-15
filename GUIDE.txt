@@ -39,6 +39,45 @@ Rewrite proposes a replacement. Review it before approving. The app
 checks the resulting text. Pause cancels pending approvals. Stop ends
 the editor session. Neither shuts down the server.
 
+BRING IN ANOTHER NOTE
+Open the destination first. Select Bring in another note and choose
+a different window as the source. Inspect its text. In Direct, preview
+a copy. With AI, try "Extract the action items and due dates." The
+model returns text for your review. After approval Freefall checks
+both notes, appends to the destination, checks the complete result
+and selects the new text. It leaves the source unchanged. The limit
+of 15,000 UTF-16 units includes existing destination text. If it
+stops partway through, read the destination before retrying. A
+previously applied approval cannot be reused.
+
+WATCH AND VOICE
+Watch is opt-in. It refreshes only the selected editor in a visible
+tab roughly every 1.5 seconds, for up to 20 minutes. A changed frame
+invalidates a pending preview. Stop Watch or pause to interrupt.
+No background worker watches your desktop. Freefall keeps current
+observations in memory. It does not save a video or upload the feed.
+
+Float opens a compact always-on-top view on browsers that support
+Document Picture-in-Picture. Listen starts local Windows dictation
+for up to 45 seconds. Say "append" followed by some text, then
+"preview". Say "mic off" to end dictation. A functioning microphone
+and compatible Windows speech language pack are required. You can
+type instead. Verify recognized text before approving anything. If
+you then choose a remote model, its text sharing rules still apply.
+
+ORGANIZE A RECORDING
+Choose Recordings. Select Downloads or pick a non-sensitive folder on
+a local drive. Try "Find yesterday's video". Search uses the local
+last-modified date. It can differ from the original recording date.
+Review the filename and destination before approving a single move
+into Recordings/YYYY-MM-DD. Check the result. Undo is limited to
+the most recent verified move during the current server session.
+Show in Explorer selects the moved file and leaves it closed.
+Search skips subfolders, hidden files and links. It supports at
+most 10,000 directory entries and shows up to 50 matches. Confirm
+the move within two minutes. Existing files are never overwritten.
+These actions run locally with no AI or upload.
+
 The Playground at /practice includes a scripted demo and model-based
 pointing. Open screenshot sends an uploaded PNG only to Local AI.
 Use a trusted local model server that does not forward your data.
@@ -74,7 +113,8 @@ Hybrid still needs local vision for visual tasks.
 
 For Hybrid and Cloud, previews can send instructions to OpenRouter.
 Ask and Rewrite include the full note text, even outside the visible
-area. Neither sends an image. Cloud Click also sends the editor image.
+area. Bring in another note sends only the source note and instruction.
+These text tasks send no image. Cloud Click sends the editor image.
 Use Direct for literal edits and Find. Review before sharing. Provider
 retention policies apply and charges can accrue even on discarded
 previews. Avoid sensitive notes. No remote service is needed for setup.

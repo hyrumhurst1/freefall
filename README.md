@@ -1,12 +1,33 @@
 # Freefall
 
-Use a Windows scratchpad or a compatible Notepad window. Ask a question, review a rewrite, find a phrase or put exact text into the note. Freefall checks the result after you approve an edit.
+Turn meeting notes into a checklist in a second window, watch a selected editor or organize a recording by date. Freefall runs on Windows. It previews changes, asks for approval and verifies the result.
 
 ## Paste this into Claude Code on Windows
 
 > Set up https://github.com/hyrumhurst1/freefall on my Windows PC using its CLAUDE.md, check my hardware, start the app, verify it works and give me the local link.
 
 Use an assistant with terminal access on that PC. [CLAUDE.md](CLAUDE.md) contains the setup instructions. Direct mode works offline with Python 3.11+, without extra packages, an API key or a GPU. AI replies require a separate model.
+
+### Basic laptop with OpenRouter
+
+> Set up https://github.com/hyrumhurst1/freefall on my Windows laptop using CLAUDE.md. Check Direct locally. Skip model downloads. Show me how to launch Cloud with the private PowerShell prompt in README. Never ask me to paste a key into chat. Leave the first paid preview to me.
+
+To start Cloud yourself, close any earlier Freefall server and open a **new private PowerShell** in the project folder. Paste this block, then type your key into the masked prompt. The key is passed to the app through its environment. Close this PowerShell after stopping Freefall.
+
+```powershell
+$secret = Read-Host 'OpenRouter key' -AsSecureString
+try {
+    $env:OPENROUTER_API_KEY = [System.Net.NetworkCredential]::new('', $secret).Password
+    $env:FREEFALL_PLANNER_MODEL = 'google/gemini-3.5-flash-lite'
+    $env:FREEFALL_CLOUD_MODEL = 'google/gemini-3.8-flash'
+    .\Setup.cmd
+} finally {
+    $env:OPENROUTER_API_KEY = $null
+    $secret.Dispose()
+}
+```
+
+Choose **Cloud** for a remote preview. [Flash Lite](https://openrouter.ai/google/gemini-3.5-flash-lite) is a suggested text planner. [Flash](https://openrouter.ai/google/gemini-3.8-flash) is a suggested vision model for Cloud clicks. These are starting points and have not been live-tested or benchmarked in Freefall. Check provider rates first. Each remote preview requires approval and may cost money. For text alone, omit the vision model. Hybrid uses the remote planner with local vision.
 
 ## Run it yourself
 
@@ -22,7 +43,17 @@ The launcher checks Python and available NVIDIA memory, verifies the local inter
 2. Choose **Preview**. Check the text, approve the edit and verify it appeared in the scratchpad. Try **Find** with “Friday”.
 3. With a model configured, try **Ask** with “Which edit did I mention?” or **Rewrite** with “Turn the note into a checklist.” Review proposed text before applying it.
 
-The scratchpad is temporary. Copy text you want to keep before closing it. **Choose window** lists supported visible Windows Notepad editors. Use a non-sensitive test note. Actions are scoped to that editor and require a fresh preview if the note changes. Freefall cannot take over arbitrary programs.
+The scratchpad is temporary. Copy text you want to keep before closing it. **Choose window** lists supported visible Windows Notepad editors. Use a non-sensitive test note. Actions are scoped to the selected editor and require a fresh preview if the note changes. Freefall cannot take over arbitrary programs.
+
+## Try a complete task
+
+Open a separate Notepad window with a few meeting notes. In Freefall, choose a scratchpad as the destination and select **Bring in another note**. Choose the Notepad window as the source. In Direct mode you can copy its contents. With a model, try “Extract a checklist. Include who owns each task and when it's due.”
+
+Review the proposed addition and approve it. Freefall rechecks both notes, appends once, verifies the result and selects the new text. The source stays untouched. If a document changes, inspect it and preview again. A remote transfer shares the source and task with OpenRouter after your confirmation. The destination stays local.
+
+- **Watch** refreshes the selected editor locally about every 1.5 seconds for up to 20 minutes. Stop it with the same control. It never records the rest of your desktop.
+- **Float** keeps the controls on top in supported desktop browsers. **Listen** uses Windows speech recognition for up to 45 seconds. You still approve changes and remote requests yourself.
+- **Recordings** searches one folder on your PC by media type and date. Review one move into a dated folder, then check the result or undo the latest move in the same session. No model or media upload is required.
 
 ![Freefall Desktop interface](docs/desktop.png)
 
@@ -32,8 +63,8 @@ The scratchpad is temporary. Copy text you want to keep before closing it. **Cho
 | --- | --- | --- |
 | Direct | Windows editor actions, no AI | Nothing |
 | Local AI | A compatible local model server | Nothing via Freefall |
-| Hybrid | Local vision plus an OpenRouter planner | Task instructions and, for Ask or Rewrite, the full note |
-| Cloud | Freefall only, inference via OpenRouter | Instructions, note text for Ask or Rewrite, editor image for visual actions |
+| Hybrid | Local vision plus an OpenRouter planner | Instructions plus the full note for Ask or Rewrite, or the source note for Transfer |
+| Cloud | Freefall only, inference via OpenRouter | Same text as Hybrid, or instructions and the editor image for a visual click |
 
 **No dedicated GPU?** Start with Direct for literal edits and Find. For AI without local model weights, use Cloud. Ask and Rewrite need only an OpenRouter key and planner model ID. Cloud Click also needs a vision model ID. Every remote preview requests approval and may cost money even if you discard the result. A Claude Code subscription does not provide an OpenRouter key.
 

@@ -55,12 +55,15 @@ class Session:
         self.paused = False
         self.windows = {}
         self.pending = self.frame = None
+        self.watch = self.reference = None
 
     def interrupt(self, command):
         with self.lock:
             self.epoch += 1
             self.pending = self.frame = None
-            self.paused = command == 'pause'
+            self.watch = self.reference = None
+            if command != 'unwatch':
+                self.paused = command == 'pause'
             if command == 'stop':
                 self.windows.clear()
             return {'paused': self.paused}
@@ -78,9 +81,10 @@ class Session:
         self.windows[key] = target
         return {'id':key, 'label':target.label + ' · ' + str(target.root)}
 
-    def observe(self, target, epoch):
-        self.frame = None
-        data = self.driver.observe(target)
+    def observe(self, target, epoch, data=None):
+        if data is None:
+            self.frame = None
+            data = self.driver.observe(target)
         with self.lock:
             self.guard(epoch)
             frame = secrets.token_urlsafe(24)
@@ -89,17 +93,69 @@ class Session:
                         text=data['text'], image=base64.b64encode(data['image']).decode(),
                         label=self.register(target)['label'])
 
+    def tick(self, msg, epoch):
+        """A watch has no background worker. Each visible-tab poll reads one editor."""
+        with self.lock:
+            self.guard(epoch)
+            if not self.watch or self.watch[0] != msg.get('watch'):
+                raise ModelError('Start a new watch on your chosen window.')
+            key, target, deadline = self.watch
+            if time.monotonic() > deadline:
+                self.interrupt('unwatch')
+                raise ModelError('Watch expired after 20 minutes. Start watching again.')
+        try:
+            shot = self.driver.observe(target)
+        except (OSError, ModelError):
+            with self.lock:
+                self.guard(epoch)
+                self.interrupt('unwatch')
+            raise
+        with self.lock:
+            self.guard(epoch)
+            if self.frame and self.frame[1:] == (target, shot):
+                return dict(watch=key, changed=False)
+            self.pending = None
+            return dict(watch=key, changed=True, **self.observe(target, epoch, shot))
+
+    def read_reference(self, msg, epoch):
+        self.reference = None
+        target = self.windows.get(msg.get('id'))
+        if not target or not self.frame or target == self.frame[1]:
+            raise ModelError('Choose a different window as the source.')
+        text = clean(self.driver.read(target), allow_blank=False)
+        with self.lock:
+            self.guard(epoch)
+            token = secrets.token_urlsafe(24)
+            self.reference = (token, target, text)
+            return dict(reference=token, text=text, label=self.register(target)['label'])
+
+    def source(self, msg, dest):
+        ref = self.reference
+        if (not ref or msg.get('reference') != ref[0] or ref[1] == dest
+                or self.windows.get(msg.get('source')) != ref[1]):
+            raise ModelError('Preview the source note again before starting the transfer.')
+        if self.driver.read(ref[1]) != ref[2]:
+            raise ModelError('The source changed. Review the new source and plan again.')
+        return ref
+
     def run(self, command, msg):
-        if command in ('pause', 'stop', 'resume'):
+        if command in ('pause', 'stop', 'resume', 'unwatch'):
             return self.interrupt(command)
         if not self.driver:
             raise ModelError('Native editor access requires Windows.')
         with self.lock:
             epoch = self.epoch
             self.guard(epoch)
-            pending = self.pending
-            self.pending = None
+            if command == 'tick':
+                # A poll preserves the approval only while its frame still matches.
+                pending = None
+            else:
+                pending, self.pending = self.pending, None
             frame = self.frame
+        if command == 'tick':
+            return self.tick(msg, epoch)
+        if command == 'reference':
+            return self.read_reference(msg, epoch)
         if command == 'windows':
             targets = self.driver.list_windows()
             with self.lock:
@@ -111,11 +167,19 @@ class Session:
             with self.lock:
                 self.guard(epoch)
                 return self.register(target)
-        if command == 'observe':
+        if command in ('observe','watch'):
             target = self.windows.get(msg.get('id'))
             if not target:
                 raise ModelError('Choose an editor from the refreshed window list.')
-            return self.observe(target, epoch)
+            if not frame or target != frame[1]:
+                self.watch = self.reference = None
+            result = self.observe(target, epoch)
+            if command == 'watch':
+                with self.lock:
+                    self.guard(epoch)
+                    result['watch'] = secrets.token_urlsafe(24)
+                    self.watch = (result['watch'], target, time.monotonic()+1200)
+            return result
         if not frame:
             raise ModelError('Refresh the editor first.')
         key, target, snapshot = frame
@@ -130,13 +194,42 @@ class Session:
             raise ModelError('This preview has expired or is unconfirmed. Request a new one.')
         self.frame = None
         proposal = pending[2]
-        self.fresh(target, snapshot, pending[2]['action'])
-        events = self.driver.perform(target, snapshot, proposal, lambda: self.guard(epoch))
-        after = self.observe(target, epoch)
+        self.fresh(target, snapshot, proposal['action'])
+        if proposal['action'] == 'transfer':
+            events = self.transfer(target, snapshot, proposal, epoch)
+        else:
+            events = self.driver.perform(target, snapshot, proposal, lambda: self.guard(epoch))
+        try:
+            after = self.observe(target, epoch)
+        except (OSError, ModelError) as exc:
+            raise ModelError('The action ran but the final preview failed. Check the note before retrying.') from exc
         if after['text'] != proposal['after']:
             self.frame = None
             raise ModelError('The document changed after the action. Inspect it before continuing.')
         return dict(after, verified=True, events=events)
+
+    def transfer(self, target, snapshot, proposal, epoch):
+        """One append, then a verified selection. No write retries after dispatch."""
+        def before_insert():
+            self.guard(epoch)
+            self.source(proposal, target)
+            self.guard(epoch)
+
+        before_insert()
+        events = ['Rechecked both notes against your preview.']
+        events += self.driver.perform(target, snapshot, dict(proposal, action='append'), before_insert)
+        try:
+            self.guard(epoch)
+            state = self.driver.state(target)
+            if state['text'] != proposal['after'] or state['rect'] != snapshot['rect']:
+                raise ModelError('The destination changed.')
+            start, end = self.driver.appended_range(target, proposal['before'], proposal['after'])
+            select = dict(action='find', before=state['text'], after=state['text'],
+                          range=(start, end), appended=True)
+            events += self.driver.perform(target, state, select, lambda: self.guard(epoch))
+        except (OSError, ModelError) as exc:
+            raise ModelError('Text was appended. Selection stopped. Inspect the note before retrying.') from exc
+        return events
 
     def fresh(self, target, snapshot, action):
         # Typed edits operate on the actual text and selection. A blink of the
@@ -154,7 +247,7 @@ class Session:
         start = time.perf_counter()
         mode, action = msg['mode'], msg['action']
         if mode not in ('direct', *model.MODES) or action not in (
-                'point','append','replace','write','answer','find'):
+                'point','append','replace','write','answer','find','transfer'):
             raise ModelError('Unsupported action or model route.')
         remote = mode in ('hybrid','cloud')
         if remote and msg.get('approve') is not True:
@@ -166,7 +259,7 @@ class Session:
         task = clean(msg.get('task',''),500).strip()
         before = snapshot['text']
         answer = ''
-        if (action in ('write','answer') or action == 'point' and mode != 'direct') and not task:
+        if (action in ('write','answer') or action in ('point','transfer') and mode != 'direct') and not task:
             raise ModelError('Enter your instruction.')
         self.fresh(target, snapshot, action)
         guard = lambda: self.guard(epoch)
@@ -175,6 +268,23 @@ class Session:
         result = dict(action=action, x=None, y=None, model='Windows', steps=[], token=None,
                       before=before, after=before, plan='', events=['Checked the selected editor.'])
         events, steps = result['events'], result['steps']
+        if action == 'transfer':
+            _, source, original = self.source(msg, target)
+            events.append('Read the source note and verified its contents.')
+            answer = original
+            if mode != 'direct':
+                answer, step = compose(task, original, 'write', remote, guard)
+                steps.append(step)
+                result['model'] = step['model']
+                events.append('Prepared a transformed copy of the source.')
+            self.source(msg, target)
+            if before.rstrip().endswith(answer.rstrip()):
+                raise ModelError('This text is already at the end of the destination. No duplicate added.')
+            separator = '\n' if before and not before.endswith('\n') else ''
+            result.update(source=msg['source'], reference=msg['reference'],
+                          sourceLabel=source.label + ' · ' + str(source.root), sourceText=original,
+                          after=clean(before+separator+answer, allow_blank=False),
+                          plan='Recheck both notes, append once, verify the result and select the addition.')
         if action in ('write','answer'):
             answer, step = compose(task,before,action,remote,guard)
             steps.append(step)
