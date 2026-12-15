@@ -1,19 +1,47 @@
-Freefall | Pick a setup, predict a click, measure the tradeoff
+Freefall | Windows setup
 
-FIRST CLICK
-Run this in PowerShell from the project folder with Python 3.11 or newer.
+PASTE INTO CLAUDE CODE ON THE WINDOWS PC
 
-    python -m freefall
+Set up https://github.com/hyrumhurst1/freefall on my Windows PC using its CLAUDE.md, check my hardware, start the app, verify it works and give me the local link.
 
-You can also use Start.cmd. Open http://127.0.0.1:8787/ and select Demo.
-In the practice Downloads folder, try
-"Select Flight plan.pdf". Choose Preview click and check where the cursor
-lands. Choose Apply in demo to select the row. Demo uses a scripted target.
-Switch to Local to try the same instruction with a real model.
+The assistant needs terminal access. It can set up the app without access
+to your documents, an API key or a GPU. Model downloads are optional.
 
-The animated cursor stays inside the app. In Local mode, use Open
-screenshot to inspect a proposed point on a PNG from your computer.
-Keep private details out of test tasks.
+START WITHOUT AN ASSISTANT
+Extract the main ZIP and double-click Start.cmd. With Python 3.11+ you
+can also run this from the project folder in PowerShell.
+
+    .\Setup.cmd
+
+The launcher checks the desktop interface on 127.0.0.1 and opens your
+browser. Keep the terminal open. Press Ctrl+C there to stop the server.
+The normal address is http://127.0.0.1:8787/. If the port is taken, run
+.\Setup.cmd --port 0 and use the printed address. With --no-browser it
+prints the address without opening a browser. To check and exit, use
+
+    .\Setup.cmd --check
+
+YOUR FIRST NOTE
+Choose New scratchpad. Direct mode uses real Windows editor controls.
+Choose Append, type "Review the Friday edit", preview, check the note
+and approve. Try Find with "Friday". Direct can also replace the note
+or click the middle of the editor. It uses no AI. Copy anything you
+want to keep before closing the scratchpad. It does not autosave.
+
+Choose window connects a supported visible Windows Notepad editor.
+Keep the intended note visible, unminimized and writable. Only select
+non-sensitive notes. Refresh if you edit the text yourself or move
+the window. Approvals expire after 90 seconds. Editor text is limited
+to 15,000 UTF-16 units and instructions to 500 characters.
+
+With a model, Ask gives a text response and leaves the note alone.
+Rewrite proposes a replacement. Review it before approving. The app
+checks the resulting text. Pause cancels pending approvals. Stop ends
+the editor session. Neither shuts down the server.
+
+The Playground at /practice includes a scripted demo and model-based
+pointing. Open screenshot sends an uploaded PNG only to Local AI.
+Use a trusted local model server that does not forward your data.
 
 TRY A REAL FOLDER
 After connecting a local vision server, use Start-Folder.cmd or run
@@ -33,22 +61,23 @@ Explorer highlights the file and leaves it closed. This mode is local
 only. It does not give the model control of your Windows mouse.
 
 WHICH MODE?
-The planner turns your request into one instruction. The vision model
-looks at the screen and predicts where to click. Start with a single
-visible target like a filename.
+Direct works without a model or a GPU. For AI with limited local
+memory, choose Cloud and configure OpenRouter. For private work with
+a capable PC, choose Local AI and use a trusted local model server.
+Hybrid still needs local vision for visual tasks.
 
-    Mode     Planner               Vision              Sent to OpenRouter
-    Demo     Scripted              Scripted            Nothing
-    Local    Optional local        Local               Nothing
-    Hybrid   OpenRouter            Local               Task text
-    Cloud    OpenRouter            OpenRouter          Task and demo screen
+    Mode       Planner / writer     Vision
+    Direct     No model             Windows controls
+    Local AI   Local                Local
+    Hybrid     OpenRouter           Local
+    Cloud      OpenRouter           OpenRouter
 
-Use Local first for precise instructions. A Hybrid planner can shorten a
-wordy request to "Select Recording.wav". It cannot see filenames unless
-you name them. Hybrid still needs memory for the local vision model.
-Try Cloud on the demo if local inference is impractical. Both remote
-routes ask before sending data. A preview can incur charges even if
-you discard it.
+For Hybrid and Cloud, previews can send instructions to OpenRouter.
+Ask and Rewrite include the full note text, even outside the visible
+area. Neither sends an image. Cloud Click also sends the editor image.
+Use Direct for literal edits and Find. Review before sharing. Provider
+retention policies apply and charges can accrue even on discarded
+previews. Avoid sensitive notes. No remote service is needed for setup.
 
 HARDWARE CHECK
 Read free dedicated GPU memory after opening your usual apps. The
@@ -58,7 +87,7 @@ the context cache and any local planner. A larger model can crowd out
 your vision model. Try the same tasks with and without a planner.
 
     Free GPU memory      Suggested starting point
-    Under 8 GiB          Demo or Cloud. Expect tight space for 9B at 6 bits.
+    Under 8 GiB          Direct or Cloud. Expect tight space for 9B at 6 bits.
     8 to 12 GiB          Try a supported smaller quantization, one model.
     Over 12 GiB          Try NorthCUA Nano 9B first. Measure remaining memory
                          before adding a local planner.
@@ -97,15 +126,20 @@ Keep that server open. Freefall uses these loopback defaults.
 Match the model ID to the alias served by your runtime. For a separate
 local planner, set FREEFALL_LOCAL_PLANNER_MODEL to a text model ID
 served by that same endpoint. Leave it unset for direct grounding.
+Ask and Rewrite then use the local vision model for text. A separate
+text model usually makes a better writer than a pointing model.
 
 For Hybrid or Cloud, supply OPENROUTER_API_KEY through the environment
 and set FREEFALL_PLANNER_MODEL to your chosen OpenRouter model ID.
-Choose a low-latency text model that follows short instructions. Cloud
-also requires FREEFALL_CLOUD_MODEL, a vision model that accepts images
+Choose a low-latency text model that follows short instructions. Ask
+and Rewrite only need this planner and the key on Cloud. For Cloud
+Click, also set FREEFALL_CLOUD_MODEL to a vision model accepting images
 and returns one point as {"x":500,"y":500} for the center, on a 0 to
 1000 scale. Check current prices before using either model. Keep keys
 out of the repo. Restart Freefall from the configured shell after
-changing variables.
+changing variables. Set the key privately on the local machine. Do not
+paste it into chat, a tracked file or a command stored in shell history.
+A Claude Code subscription does not include an OpenRouter key.
 
 COMPARE TIME AND PRICE
 Run the offline calculator with fictional example inputs.
