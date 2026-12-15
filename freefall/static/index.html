@@ -7,10 +7,16 @@
  <title>Freefall / Desktop</title>
  <link rel="icon" href="data:,">
  <link rel="stylesheet" href="/native.css">
+ <link rel="stylesheet" href="/companion.css">
  <script defer src="/native.js"></script>
+ <script defer src="/companion.js"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="icons">
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></symbol>
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5q0-1 1-1h6l3 3h9q1 0 1 1v11q0 1-1 1H3q-1 0-1-1zM3 10h18"/></symbol>
+ <symbol id="float" viewBox="0 0 24 24"><path d="M22 9V5q0-2-2-2H4Q2 3 2 5v13q0 2 2 2h4M6 7l4 4m-4 0h4V7"/><rect x="12" y="13" width="10" height="8" rx="1"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="display" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></symbol>
  <symbol id="square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
@@ -46,31 +52,34 @@
     </svg>
    </div>
    <h1>Where should we start?</h1>
-   <p id="startHint">Open a fresh note or work in an existing Notepad window. Review each action before it runs.</p>
+   <p id="startHint">Write in Notepad, bring two notes together or organize a recording. Review each change before it runs.</p>
    <div class="launch">
     <button id="resumeStart" class="primary" hidden>Resume session</button>
     <button id="scratch" class="primary" disabled><svg><use href="#plus"/></svg>New scratchpad</button>
     <button id="pick" disabled><svg><use href="#display"/></svg>Choose window</button>
+    <button id="organize" hidden><svg><use href="#folder"/></svg>Recordings</button>
     <a href="/practice" class="primary" id="tryDemo" hidden>Open playground <svg><use href="#arrow"/></svg></a>
    </div>
    <p role="alert" class="error" id="launchError"></p>
   </div>
-  <div class="private"><svg><use href="#protect"/></svg>Only the window you choose. Sharing with AI providers requires your approval.</div>
+  <div class="private"><svg><use href="#protect"/></svg>Only the notes or folder you choose. Sharing with AI providers requires your approval.</div>
  </section>
  <section id="working" hidden>
   <div class="head">
    <div class="label"><svg><use href="#display"/></svg><h1 id="targetName"></h1></div>
    <button id="change" class="bare"><svg><use href="#swap"/></svg>Switch</button>
    <div class="controls">
+    <button class="bare" id="pin" title="Keep a compact companion above other windows"><svg><use href="#float"/></svg><span>Float</span></button>
     <span class="status"><i></i><span id="phase" role="status">Ready</span></span>
     <button id="pause"><svg><use href="#pause-icon"/></svg><span>Pause</span></button>
     <button id="stop"><svg><use href="#square"/></svg>Stop</button>
    </div>
   </div>
-  <div class="desk">
+  <div class="desk" id="editorDesk">
    <div class="surface">
     <div class="displaybar">
      <div class="group"><button id="windowView" aria-pressed="true">Window</button><button id="textView" aria-pressed="false">Text</button></div>
+     <button id="watch" class="bare" aria-pressed="false" title="Refresh this window every 1.5 seconds for up to 20 minutes"><svg><use href="#eye"/></svg><span>Watch</span></button>
      <button class="bare" id="refresh"><svg><use href="#refresh-icon"/></svg>Refresh</button>
     </div>
     <div class="capture">
@@ -91,6 +100,11 @@
       <button value="point" aria-pressed="false">Click</button>
       <button value="write" aria-pressed="false">Rewrite</button>
       <button value="answer" aria-pressed="false">Ask</button>
+      <button value="transfer"><svg><use href="#swap"/></svg>Bring in another note</button>
+     </div>
+     <div id="sourcePanel" hidden>
+      <button id="chooseSource"><svg><use href="#display"/></svg><span>Choose source note</span></button>
+      <pre id="sourceText" hidden></pre>
      </div>
      <label for="prompt" id="promptLabel"></label>
      <textarea id="prompt" rows="4" autocomplete="off" spellcheck="false"></textarea>
@@ -103,13 +117,52 @@
      <div id="response" tabindex="0" hidden></div>
      <p id="expiry"></p>
     </div>
+    <div class="voiceBox">
+     <button class="bare" id="listen" aria-pressed="false" title="Start local Windows speech recognition for 45 seconds"><svg><use href="#mic"/></svg><span>Listen</span></button>
+     <span id="heard" role="status">Local dictation · 45s</span>
+    </div>
     <div class="end">
-     <p id="feedback" role="status"></p>
      <button id="submit" class="primary"><span>Preview</span><svg><use href="#arrow"/></svg></button>
      <button id="discard" class="bare" hidden>Discard</button>
     </div>
    </section>
   </div>
+  <div class="desk" id="fileDesk" hidden>
+   <section class="surface">
+    <div class="displaybar">
+     <div class="group"><button id="downloads" aria-pressed="true">Downloads</button><button id="chooseFolder" aria-pressed="false">Choose folder</button></div>
+     <span id="resultCount"></span>
+    </div>
+    <div class="recordings">
+     <div id="recordingIntro">
+      <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M1 35h12m5-7v14m6-20v26m6-17v8m6-16v24m6-34v44m6-50v56m6-42v14m6-9v18m6-28v38m6-29v20m6-12v4m6-14v24m6-34v44m6-32v20m6-16v12m5-6h10"/></svg>
+      <h2>Find a recording</h2>
+      <p>Search a single folder by date and media type. Choose one match to preview its new location.</p>
+     </div>
+     <div id="matches"></div>
+    </div>
+    <div class="under" id="folderInfo">Only filenames, dates and sizes are listed. Files stay on this PC.</div>
+   </section>
+   <section class="task">
+    <div class="taskbar"><h2 id="fileHeading">Organize a recording</h2></div>
+    <div id="searchFields">
+     <label for="query">Search for</label>
+     <textarea id="query" maxlength="180" rows="3">Find yesterday's recording</textarea>
+     <div id="filters"><button>Latest video</button><button>Today's audio</button><button>Yesterday</button></div>
+     <p class="hint">Matches today, yesterday or latest. Add “video” or “audio” to narrow the search.</p>
+     <button id="search" class="primary">Search Downloads <svg><use href="#arrow"/></svg></button>
+    </div>
+    <div id="fileReview" hidden>
+     <div class="path"><span>From</span><p id="fileFrom"></p><span>To</span><p id="fileTo"></p></div>
+     <ol id="fileSteps"></ol>
+     <button class="primary" id="moveFile">Approve move</button>
+     <button class="bare" id="cancelMove">Cancel</button>
+    </div>
+    <button id="showFile" hidden>Show in Explorer</button>
+    <button id="undoFile" hidden>Review undo</button>
+   </section>
+  </div>
+  <p id="feedback" role="status"></p>
   <section class="activity">
    <h2>Activity</h2>
    <ol id="events"></ol>
@@ -118,7 +171,7 @@
 </main>
 <dialog id="chooser">
  <div class="dialoghead"><h2>Choose a window</h2><button class="bare close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></div>
- <p>Select a note to see its text and a snapshot here. Avoid private documents.</p>
+ <p id="chooserHint">Select a note to see its text and a snapshot here. Avoid private documents.</p>
  <div id="windows"></div>
  <button class="bare" id="scan"><svg><use href="#refresh-icon"/></svg>Refresh list</button>
 </dialog>
@@ -134,6 +187,12 @@
  <div class="dialoghead"><h2>Getting started</h2><button class="bare close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button></div>
  <h3>Desktop</h3>
  <p>Open a scratchpad or select a Notepad window. Choose a task, review the proposal and approve the change. Use Refresh if you edit the note outside Freefall. Stop clears the session and leaves the note open.</p>
+ <h3>Two notes and live updates</h3>
+ <p>Choose the destination first. Bring in another note appends a copy and selects it. Direct copies the original. AI can transform the source first. Watch checks only your selected destination about every 1.5 seconds for up to 20 minutes. Hiding the tab stops Watch.</p>
+ <h3>Voice and companion</h3>
+ <p>Float keeps a small window on top in supported desktop Chrome and Edge browsers. Listen starts the Windows speech recognizer for up to 45 seconds. Say “append” or “find” followed by text, then say “preview”. Say “pause”, “stop” or “mic off” to interrupt. Voice cannot approve changes or send data to providers. You can always type.</p>
+ <h3>Recordings</h3>
+ <p>Select Recordings at startup. Search Downloads or choose a folder, inspect the destination and approve moving one recording. Review undo is available until another move or session exit.</p>
  <h3>Model routes</h3>
  <p><b>Direct</b> uses Windows controls without an AI model. <b>Local AI</b> needs a running local server. Use <code>Start-Model.ps1</code> with NorthCUA and its vision projector.</p>
  <p><b>Hybrid</b> uses an OpenRouter planner with local vision. <b>Cloud</b> uses OpenRouter. Set <code>OPENROUTER_API_KEY</code>, <code>FREEFALL_PLANNER_MODEL</code> and, for cloud vision, <code>FREEFALL_CLOUD_MODEL</code> before starting Freefall. See <code>GUIDE.txt</code> in the project folder.</p>
@@ -141,5 +200,18 @@
  <p><kbd>Ctrl + Enter</kbd> previews a task. <kbd>Esc</kbd> discards a proposal or pauses a session. Approval always needs a separate action.</p>
  <p><a href="/practice">Open the playground</a> to practice pointing and test a PNG.</p>
 </dialog>
+<template id="mini">
+ <article>
+  <div class="minihead"><div class="brand"><svg viewBox="0 0 40 36"><path d="M3 15V5H13M30 30h7v-8" stroke-width="2.6"/><path d="M10 11 33 21 21 24 17 34Z" fill="currentColor" stroke="none"/></svg>Freefall</div><span class="status"><i></i><span id="miniPhase" role="status"></span></span></div>
+  <h2 id="miniTarget"></h2>
+  <pre id="miniText" tabindex="0"></pre>
+  <div class="miniRow"><select id="miniAction" aria-label="Action"></select><button class="bare" id="miniMic" aria-pressed="false">Listen</button></div>
+  <textarea id="miniPrompt" rows="2" aria-label="Task" autocomplete="off"></textarea>
+  <p id="miniHeard" class="hint"></p>
+  <p id="miniStatus" role="status"></p>
+  <button class="primary" id="miniPreview">Preview action</button>
+  <div class="miniRow"><button id="miniPause">Pause</button><button id="miniStop">Stop</button></div>
+ </article>
+</template>
 </body>
 </html>

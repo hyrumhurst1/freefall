@@ -1,0 +1,74 @@
+.launch{width:min(94%,650px)}
+#organize{white-space:nowrap}
+#watch{margin-left:auto}
+#watch[aria-pressed=true],#listen[aria-pressed=true],#miniMic[aria-pressed=true]{background:#14312b;color:var(--key)}
+#actions button[value=transfer]{grid-column:1/-1;gap:6px;border-top:1px solid #242932}
+#actions button[value=transfer] svg{width:15px}
+#chooseSource,#undoFile,#showFile,#moveFile,#cancelMove,#search{margin-top:14px;width:100%}
+#chooseSource span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sourceText,#miniText,.path{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;background:#0b1015;border-radius:9px;border:1px solid var(--line);padding:12px 14px;font:14px/1.5 Geist,system-ui,sans-serif;color:#dae3ec}
+#sourceText{max-height:142px;margin-top:10px}
+.voiceBox{display:flex;align-items:center;gap:12px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#listen{flex:none;font-size:13px;padding:7px 9px}
+#heard,#resultCount,.hint{color:var(--dim);font-size:13px}
+#heard{font-size:12px}
+#listen[aria-pressed=true] svg{animation:pulse 1.2s ease-in-out infinite alternate}
+#working .end{padding-top:14px}
+#feedback{padding:11px 16px;background:#0f1c1c;border:1px solid #1c3833;border-radius:10px;margin:14px 0 0;font-size:14px}
+#feedback.error{background:#22151d;border-color:#3e2530}
+#fileDesk .taskbar{margin:0 0 4px}
+#fileDesk .task{min-width:0}
+#filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#filters button{font-size:12px;background:#171d24;color:#d4dce7;padding:5px 8px;border-radius:7px}
+#filters button:hover{background:#202b33}
+.recordings{flex:1;display:grid;align-content:start;padding:10px;overflow:auto;min-height:362px;height:100%;max-height:58vh;background:radial-gradient(ellipse at 50% 30%,#19403840,transparent 70%),#0b0f13;border:1px solid #1d262c;border-radius:11px}
+#recordingIntro{margin:63px auto 20px;text-align:center;max-width:345px;padding:0 10px}
+#recordingIntro svg{width:152px;height:86px;color:var(--key);stroke-width:2.9;filter:drop-shadow(0 0 21px #6afad659)}
+#recordingIntro p{color:var(--dim);font-size:14px;margin-top:9px}
+#folderInfo{overflow-wrap:anywhere}
+#matches{display:grid;min-width:0;gap:4px}
+#matches button{background:transparent;border-color:transparent;display:grid;justify-content:flex-start;gap:4px;text-align:left;overflow-wrap:anywhere;padding:13px 16px;min-width:0;max-width:100%}
+#matches button[aria-pressed=true]{opacity:1;color:var(--key);background:#112720;border-color:#285142}
+#matches button:not(:disabled):hover{background:#192329}
+#matches button strong{font-size:15px;font-weight:520}
+#matches button span{font:12px var(--mono);white-space:pre-wrap;color:var(--dim)}
+.path{margin-top:13px}
+.path span{display:block;color:var(--dim);font-size:12px;margin-bottom:4px}
+.path p{font-size:14px;overflow-wrap:anywhere}
+.path span:nth-of-type(2){margin-top:16px}
+#fileTo{color:var(--key)}
+#fileSteps{margin:12px 0;counter-reset:step}
+#fileSteps li{align-items:baseline;gap:12px;font-size:13px;border:0;color:var(--dim);padding:6px 0}
+#fileSteps li:before{counter-increment:step;content:counter(step,decimal-leading-zero);font:12px var(--mono);color:var(--key)}
+#cancelMove{margin-top:6px}
+#undoFile{background:transparent;color:var(--key)}
+.mini{background:radial-gradient(ellipse at right top,#18312e75,transparent 50%),#0f1318;min-height:100svh}
+.mini article{display:flex;flex-direction:column;gap:11px;padding:16px;min-height:100svh}
+.minihead,.miniRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.minihead .brand{font-size:20px}
+.minihead .status{margin:0}
+.minihead .brand svg{width:25px;height:26px}
+#miniTarget{font-size:14px;color:#c9d3dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+#miniText{flex:1 0 65px;max-height:35vh;font-size:14px}
+#miniAction{padding:5px 9px;font-size:13px;max-width:64%}
+#miniPrompt{min-height:65px;height:70px;font-size:15px;resize:none;padding:9px 12px}
+#miniHeard,#miniStatus{font-size:12px;overflow-wrap:anywhere}
+#miniStatus{color:var(--key)}
+#miniStatus.error,#miniStop{color:var(--red)}
+#miniPause,#miniStop{padding:7px;flex:1;background:transparent}
+.miniRow button{font-size:13px;padding:6px 10px}
+@media(max-width:760px){
+ .launch{flex-wrap:wrap}
+ .controls{flex-wrap:wrap}
+ .controls .status{order:-1}
+ #pin span{display:none}
+}
+@media(max-width:560px){
+ .displaybar{gap:3px;flex-wrap:wrap}
+ .displaybar button{padding:6px;font-size:12px;gap:4px}
+ #watch svg,#refresh svg{display:none}
+ #fileDesk .surface{order:2}
+ .recordings{min-height:190px}
+ #recordingIntro{margin:5px auto}
+ #recordingIntro svg{width:104px;height:60px}
+}

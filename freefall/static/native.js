@@ -43,7 +43,8 @@ function activity(text) {
   if (events.children.length>24) events.lastChild.remove()
 }
 async function request(path,data={}) {
-  const response = await fetch('/native/'+path,{
+  const response = await fetch(path.startsWith('/')?path:'/native/'+path,{
+    keepalive:['/voice/stop','unwatch'].includes(path),
     method:'POST',headers:{'Content-Type':'application/json','X-Freefall':cfg.token},
     body:JSON.stringify(data)
   })
@@ -78,6 +79,7 @@ function snapshot(result) {
   $('note').scrollTop=0
 }
 const instructions={
+  transfer:['Transform the source before appending','Turn the source into a concise checklist…'],
   append:['Text to add at the end','Type the exact words to add…'],
   replace:['New text for the entire note','Type the replacement…'],
   point:['Target in the editor','Click beside the first line…'],
@@ -88,6 +90,7 @@ const instructions={
 const needsAI=()=>action==='answer'||action==='write'
 const literal=()=>['append','replace','find'].includes(action)
 const center=()=>action==='point' && mode.value==='direct'
+const omitPrompt=()=>center() || (action==='transfer' && mode.value==='direct')
 const edited=()=>plan && action==='write' && $('draft').value!==plan.after
 function update() {
   const review=!!plan, locked=!!busy||paused
@@ -102,13 +105,13 @@ function update() {
   mode.querySelector('[value=direct]').disabled=needsAI()
   $('change').disabled=locked||review
   $('refresh').disabled=locked||review
-  $('pause').disabled=!!busy && !['Planning','Asking','Reading'].includes(busy)
+  $('pause').disabled=!!busy && !['Planning','Asking','Reading','Searching','Reviewing'].includes(busy)
   $('pause').querySelector('span').textContent=paused?'Resume':'Pause'
   $('stop').disabled=busy==='Stopping'
   $('resumeStart').hidden=!cfg?.native || !cfg.paused
   $('resumeStart').disabled=!!busy
-  $('scratch').hidden=$('pick').hidden=!cfg?.native || cfg.paused
-  $('scratch').disabled=$('pick').disabled=!!busy || !cfg?.native
+  $('organize').hidden=$('scratch').hidden=$('pick').hidden=!cfg?.native || cfg.paused
+  $('organize').disabled=$('scratch').disabled=$('pick').disabled=!!busy || !cfg?.native
   $('scan').disabled=!!busy
   $('draft').disabled=locked
   promptBox.disabled=locked
@@ -117,8 +120,8 @@ function update() {
     button.setAttribute('aria-pressed',String(button.value===action))
   }
   const [label,placeholder]=instructions[action]
-  promptBox.hidden=$('promptLabel').hidden=center()
-  promptBox.maxLength=needsAI()||action==='point'?500:15000
+  promptBox.hidden=$('promptLabel').hidden=omitPrompt()
+  promptBox.maxLength=literal()?15000:500
   $('promptLabel').textContent=label
   promptBox.placeholder=placeholder
   const route=mode.value
@@ -130,15 +133,19 @@ function update() {
     hybrid:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter planner with local vision. Review what leaves this PC.',
     cloud:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter handles vision. Review data before sending.'
   })[route]
+  if (!missing&&action==='transfer') $('routeInfo').textContent=route==='direct'
+    ?'Append the source as written. Both notes are rechecked before the change.'
+    :remote()?'Only the instruction and source text go to OpenRouter after review.':'Transform the source on this PC before appending it.'
   const buttonText=review?(edited()?'Preview edits':({
     point:'Approve click',find:'Select match',append:'Approve append',replace:'Approve replacement',
-    write:'Approve replacement',answer:'Ask another question'
+    transfer:'Approve transfer',write:'Approve replacement',answer:'Ask another question'
   })[action]):(action==='answer'?'Get answer':action==='write'?'Generate draft':'Preview action')
   submit.querySelector('span').textContent = busy?busy+'…':paused?'Paused':buttonText
   submit.disabled=locked || !frame || (review ? edited()&&!$('draft').value.trim() :
-    missing || (!center() && !promptBox.value.trim()))
+    missing || (action==='transfer'&&!sourceNote) || (!omitPrompt() && !promptBox.value.trim()))
   $('discard').hidden=!review || locked
   $('discard').textContent=action==='answer'?'Close answer':'Discard'
+  syncCompanion(locked,review)
 }
 function discard() {
   plan=null
@@ -150,13 +157,13 @@ function discard() {
   setMessage()
 }
 function pickAction(next) {
-  if (next!==action) promptBox.value=''
+  if (next!==action) {promptBox.value='';clearSource()}
   action=next
-  if (literal()) mode.value='direct'
+  if (literal()||action==='transfer') mode.value='direct'
   if (needsAI()&&mode.value==='direct') mode.value='local'
   setMessage()
   update()
-  if (!center()) promptBox.focus()
+  if (!omitPrompt() && !miniWindow) promptBox.focus()
 }
 
 // Pausing or stopping supersedes a pending read or prediction. Never revive its token.
@@ -165,10 +172,13 @@ async function run(label,job,interrupt=false) {
   const seq=++generation, current=()=>seq===generation
   busy=label;setMessage();update()
   try {
-    await job(current)
+    if(!interrupt && ticking) await ticking
+    if(current()) await job(current)
   } catch (e) {
     if (!current()) return
     discard()
+    if (inFiles()) clearFiles()
+    if (action==='transfer') clearSource()
     if($('chooser').open) $('chooser').close()
     setMessage(e.message,true)
     if(selected) activity(e.message)
@@ -183,6 +193,7 @@ function attach(entry) {
     const result=await request('observe',{id:target.id})
     if(!current()) return
     selected=target
+    clearSource()
     $('welcome').hidden=true; $('working').hidden=false
     $('events').replaceChildren()
     promptBox.value=''; action='append'; mode.value='direct'
@@ -191,25 +202,31 @@ function attach(entry) {
     window.scrollTo(0,0)
   }).then(()=>{if (selected&&!paused&&!busy) promptBox.focus({preventScroll:true})})
 }
-async function list() {
+async function list(forSource=false) {
+  $('chooser').querySelector('h2').textContent=forSource?'Choose the source note':'Choose a window'
+  $('chooserHint').textContent=forSource?'Select a different note to read its text. The current window is the destination.':'Select a note to see its text and a snapshot here. Avoid private documents.'
+  $('scan').onclick=()=>list(forSource)
   const container=$('windows')
   container.textContent='Checking for supported windows…'
   if(!$('chooser').open) $('chooser').showModal()
   await run('Listing',async current=>{
-    const {windows}=await request('windows')
+    const result=await request('windows')
+    const windows=result.windows.filter(w=>!forSource||w.id!==selected.id)
     if (!current()) return
     container.replaceChildren()
-    if(!windows.length) container.textContent='No supported windows found. Open Notepad or start a scratchpad.'
+    if(!windows.length) container.textContent=forSource?'Open another Notepad window, then refresh the list.':'No supported windows found. Open Notepad or start a scratchpad.'
     for(const item of windows) {
       const option=document.createElement('button')
       option.textContent=item.label
-      option.onclick=()=>{$('chooser').close();attach(item)}
+      option.onclick=()=>{$('chooser').close();forSource?readSource(item):attach(item)}
       container.append(option)
     }
   })
 }
 async function refresh(current) {
-  const result=await request('observe',{id:selected.id})
+  clearSource()
+  const result=await request(watchId?'watch':'observe',{id:selected.id})
+  if(current()) watchId=result.watch||null
   if(!current())return
   snapshot(result)
   activity('Refreshed the editor snapshot.')
@@ -217,7 +234,7 @@ async function refresh(current) {
 async function consent(task) {
   const dialog=$('consent'), image=mode.value==='cloud'&&action==='point'
   $('share').textContent='Send the following text'+(image?' and editor image':'')+' to '+cfg.planner+(image?' and '+cfg.cloud:'')+' via OpenRouter?'
-  $('sharedText').textContent=task+(needsAI()?'\n\nNote\n'+frame.text:'')
+  $('sharedText').textContent=task+(action==='transfer'?'\n\nSource note\n'+sourceNote.text:needsAI()?'\n\nNote\n'+frame.text:'')
   $('sharedScreen').hidden=!image
   if(image) $('sharedScreen').src=$('screen').src
   dialog.returnValue='cancel'
@@ -229,27 +246,29 @@ async function consent(task) {
 }
 async function propose(current) {
   const edit=edited()
-  const text=edit?$('draft').value:needsAI()||action==='point'?'':promptBox.value
-  const task=edit?'':needsAI()||action==='point'&&!center()?promptBox.value.trim():''
+  const text=edit?$('draft').value:literal()?promptBox.value:''
+  const task=edit||literal()||omitPrompt()?'':promptBox.value.trim()
   if (!edit && remote() && !await consent(task)) return
   if (!current())return
   if(edit) {
     discard(); action='replace'; mode.value='direct'; promptBox.value=text
   }
-  const result=await request('plan',{frame:frame.frame,action,mode:mode.value,text,task,approve:remote()})
+  const from=action==='transfer'?{source:sourceNote.id,reference:sourceNote.reference}:{}
+  const result=await request('plan',{frame:frame.frame,action,mode:mode.value,text,task,approve:remote(),...from})
   if(!current())return
   plan=result
-  const showDraft=['write','append','replace'].includes(action)
+  const showDraft=['transfer','write','append','replace'].includes(action)
   $('draft').hidden=$('draftLabel').hidden=!showDraft
   $('draft').readOnly=action!=='write'
   $('draft').value=showDraft?plan.after:''
   $('draftLabel').textContent=action==='write'?'Full replacement · Editable':'Full text after approval'
-  if(action==='append') requestAnimationFrame(()=>{$('draft').scrollTop=$('draft').scrollHeight})
+  if(action==='append'||action==='transfer') requestAnimationFrame(()=>{$('draft').scrollTop=$('draft').scrollHeight})
   $('response').hidden=showDraft||!plan.answer
   $('response').textContent=showDraft?'':plan.answer||''
   $('summary').textContent=({
     point:'Click at '+plan.x+', '+plan.y+' inside this editor.',
     append:'Add to the end of this note.',
+    transfer:'Append from '+plan.sourceLabel+' to '+frame.label+'. Verify and select the addition.',
     find:'Select the first exact match.',
     write:'Replace the entire note. Edit the draft to revise it.',
     replace:'Replace the entire note.', answer:''
@@ -272,11 +291,13 @@ async function apply(current) {
   discard()
   if(!result.verified) throw Error('Could not verify the result. Check the editor and refresh.')
   snapshot(result)
+  clearSource()
   promptBox.value=''
   for(const event of result.events||[]) activity(event)
   setMessage(result.events?.at(-1)||'Action verified.')
 }
 function interrupt(path) {
+  resetCompanion(path)
   discard()
   paused=true
   run(({pause:'Pausing',resume:'Resuming',stop:'Stopping'})[path],async current=>{
@@ -291,7 +312,7 @@ function interrupt(path) {
       setMessage('Session stopped. Your note is still open.')
       return
     }
-    if(path==='resume') await refresh(current)
+    if(path==='resume'&&!inFiles()) await refresh(current)
     if(!current())return
     paused=result.paused
     activity(paused?'Paused. Any pending preview was discarded.':'Resumed. Ready for a new task.')
@@ -305,7 +326,12 @@ $('resumeStart').onclick=()=>run('Resuming',async()=>{
   if (!cfg.paused) setMessage('Resumed. Choose the window again to continue.')
 })
 $('scratch').onclick=()=>attach()
-$('pick').onclick=$('scan').onclick=$('change').onclick=list
+$('pick').onclick=()=>list()
+$('change').onclick=async()=>{
+  stopMic()
+  if (watchId) await unwatch()
+  if(!paused&&!busy&&selected) list()
+}
 $('refresh').onclick=()=>run('Reading',refresh)
 $('windowView').onclick=()=>showWindow(true)
 $('textView').onclick=()=>showWindow(false)
@@ -322,6 +348,10 @@ submit.onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
   if(!selected||document.querySelector('dialog[open]')) return
+  if(inFiles()){
+    if(e.key==='Escape'&&!paused) filePlan?$('cancelMove').click():$('pause').click()
+    return
+  }
   if(e.key==='Escape'&&!paused) {
     if(plan&&!busy) $('discard').click()
     else if(!$('pause').disabled) $('pause').click()
@@ -343,4 +373,3 @@ async function init() {
     update()
   } catch {setMessage('Start the local Freefall server and reload this tab.',true)}
 }
-init()
