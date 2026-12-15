@@ -12,9 +12,13 @@ from urllib.parse import urlsplit
 
 from .model import ModelError, ground, settings
 from .folder import choose
+from .native import Session
 
 ROOT = Path(__file__).with_name('static')
 STATIC = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/desk.js': 'desk.js'}
+STATIC.update({'/practice':'practice.html','/native.js':'native.js','/native.css':'native.css'})
+NATIVE = {'/native/'+name:name for name in
+          ('windows','scratch','observe','plan','apply','pause','resume','stop')}
 STATIC['/geist.woff2'] = 'geist.woff2'
 TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2'}
 SLOT = threading.BoundedSemaphore(1)
@@ -51,6 +55,7 @@ class App(BaseHTTPRequestHandler):
         if path == '/config':
             folder = self.server.folder
             return self.respond(200, dict(settings(), token=self.server.token,
+                                           native=bool(self.server.session.driver), paused=self.server.session.paused,
                                            files=folder.public() if folder else None))
         if path not in STATIC:
             return self.respond(404, {'error':'Unknown page.'})
@@ -61,11 +66,13 @@ class App(BaseHTTPRequestHandler):
         if (not self.trusted() or self.headers.get('Origin') != 'http://'+self.server.authority
                 or self.headers.get('X-Freefall') != self.server.token):
             return self.respond(403, {'error':'Reload the local app and try again.'})
-        if self.path not in ('/preview', '/reveal'):
+        native = NATIVE.get(self.path)
+        if not native and self.path not in ('/preview', '/reveal'):
             return self.respond(404, {'error':'Unknown route.'})
         if self.headers.get_content_type() != 'application/json':
             return self.respond(415, {'error':'Expected JSON.'})
-        if not SLOT.acquire(blocking=False):
+        interrupted = native in ('pause','resume','stop')
+        if not interrupted and not SLOT.acquire(blocking=False):
             return self.respond(409, {'error':'One preview is already running.'})
         try:
             self.connection.settimeout(10)
@@ -73,6 +80,10 @@ class App(BaseHTTPRequestHandler):
             if not 1 <= length <= 11_000_000:
                 return self.respond(413, {'error':'Screen data is missing or too large.'})
             msg = json.loads(self.rfile.read(length))
+            if not isinstance(msg,dict):
+                raise ModelError('Expected an object.')
+            if native:
+                return self.respond(200, self.server.session.run(native,msg))
             folder = self.server.folder
             if self.path == '/reveal':
                 if not folder or msg.get('confirm') is not True:
@@ -98,14 +109,17 @@ class App(BaseHTTPRequestHandler):
         except (TimeoutError, ConnectionError):
             return
         except OSError:
-            self.respond(400, {'error':'The folder or Explorer is unavailable. Restart and try again.'})
+            self.respond(400, {'error':'The editor is unavailable. Refresh your window list.'
+                                      if native else 'The folder or Explorer is unavailable. Restart and try again.'})
         finally:
-            SLOT.release()
+            if not interrupted:
+                SLOT.release()
 
 
 def server(port, folder=None):
     app = ThreadingHTTPServer(('127.0.0.1', port), App)
     app.folder = folder
+    app.session = Session()
     app.authority = '127.0.0.1:' + str(app.server_port)
     app.token = secrets.token_urlsafe(32)
     return app
@@ -122,7 +136,7 @@ def main():
     except (OSError, ModelError) as exc:
         parser.error(str(exc))
     with server(args.port,folder) as app:
-        url = 'http://' + app.authority + '/'
+        url = 'http://' + app.authority + ('/practice' if folder else '/')
         print('Freefall is ready at ' + url + '\nPress Ctrl+C to stop.', flush=True)
         if not args.no_browser:
             webbrowser.open(url)

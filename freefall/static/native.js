@@ -86,6 +86,7 @@ const instructions={
   write:['How should the note change?','Turn this into a checklist…']
 }
 const needsAI=()=>action==='answer'||action==='write'
+const literal=()=>['append','replace','find'].includes(action)
 const center=()=>action==='point' && mode.value==='direct'
 const edited=()=>plan && action==='write' && $('draft').value!==plan.after
 function update() {
@@ -97,7 +98,7 @@ function update() {
   $('review').hidden=!review
   $('commandTitle').textContent=review?(plan.token?'Review action':'Answer'):'Task'
   mode.hidden=review
-  mode.disabled=locked||action==='find'
+  mode.disabled=locked||literal()
   mode.querySelector('[value=direct]').disabled=needsAI()
   $('change').disabled=locked||review
   $('refresh').disabled=locked||review
@@ -121,13 +122,13 @@ function update() {
   $('promptLabel').textContent=label
   promptBox.placeholder=placeholder
   const route=mode.value
-  const missing=remote()&&(!cfg.key||!cfg.planner||(route==='cloud'&&action!=='answer'&&!cfg.cloud))
+  const missing=remote()&&(!cfg.key||!cfg.planner||(route==='cloud'&&action==='point'&&!cfg.cloud))
   $('routeInfo').textContent=missing?'OpenRouter needs a key and model IDs. Open Setup guide.':({
     direct:center()?'Preview a click in the center of the editor. No AI required.':
       action==='find'?'Select the first exact match, including capitalization.':'Uses Windows directly. Review the full text before applying.',
     local:'Stays on this PC. '+(needsAI()?(cfg.local_planner||cfg.local):cfg.local)+'.',
-    hybrid:action==='answer'?'Ask via OpenRouter. This sends the text of the note.':'OpenRouter planner with local vision. Review what leaves this PC.',
-    cloud:action==='answer'?'Send the question and note text to OpenRouter.':'OpenRouter handles vision. Review data before sending.'
+    hybrid:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter planner with local vision. Review what leaves this PC.',
+    cloud:needsAI()?'Send the instruction and full note text to OpenRouter.':'OpenRouter handles vision. Review data before sending.'
   })[route]
   const buttonText=review?(edited()?'Preview edits':({
     point:'Approve click',find:'Select match',append:'Approve append',replace:'Approve replacement',
@@ -151,7 +152,7 @@ function discard() {
 function pickAction(next) {
   if (next!==action) promptBox.value=''
   action=next
-  if (action==='find') mode.value='direct'
+  if (literal()) mode.value='direct'
   if (needsAI()&&mode.value==='direct') mode.value='local'
   setMessage()
   update()
@@ -214,9 +215,9 @@ async function refresh(current) {
   activity('Refreshed the editor snapshot.')
 }
 async function consent(task) {
-  const dialog=$('consent'), image=mode.value==='cloud'&&action!=='answer'
+  const dialog=$('consent'), image=mode.value==='cloud'&&action==='point'
   $('share').textContent='Send the following text'+(image?' and editor image':'')+' to '+cfg.planner+(image?' and '+cfg.cloud:'')+' via OpenRouter?'
-  $('sharedText').textContent=(task||'Locate the editable document area.')+(needsAI()?'\n\nNote\n'+frame.text:'')+(action==='write'?'\n\nLocate the editable document area.':'')
+  $('sharedText').textContent=task+(needsAI()?'\n\nNote\n'+frame.text:'')
   $('sharedScreen').hidden=!image
   if(image) $('sharedScreen').src=$('screen').src
   dialog.returnValue='cancel'

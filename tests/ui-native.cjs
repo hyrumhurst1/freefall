@@ -114,7 +114,8 @@ async function main(){
   assert.equal(await page.locator('#response img').count(),0)
   await click('#submit')
   await act('write');await fill('Summarize this');await select('cloud')
-  await click('#submit');await wait('#sharedScreen')
+  await click('#submit');await wait('#consent[open]')
+  assert(!(await page.isVisible('#sharedScreen')))
   assert((await read('#sharedText')).includes(note))
   await click('button[value=allow]');await wait('#draft')
   assert.equal(await page.inputValue('#draft'),'My new title')
@@ -126,7 +127,12 @@ async function main(){
   stale=true
   await click('#submit');await page.getByText('The editor changed. Refresh before continuing.').first().waitFor()
   assert.equal(applied.length,1);stale=false
-  await click('#refresh');await act('point');await select('local')
+  await click('#refresh');await act('point');await select('cloud')
+  await fill('Click the title')
+  await click('#submit');await wait('#sharedScreen')
+  assert(!(await read('#sharedText')).includes(note))
+  await page.keyboard.press('Escape')
+  await select('local')
   await fill('Click the title')
   hold=true
   await click('#submit');await wait('[data-busy]')
