@@ -3,6 +3,7 @@ import ctypes as c
 from ctypes import wintypes as w
 from dataclasses import dataclass
 import os
+from pathlib import Path
 import subprocess
 import sys
 import struct
@@ -359,7 +360,12 @@ def scratch():
             _pads.pop(pid)
     if len(_pads) >= 4:
         raise ModelError('Close an old scratchpad before opening another.')
-    proc = subprocess.Popen([sys.executable, '-m', 'freefall.pad'], shell=False,
+    # A Windows venv launcher starts a second process. Use its base runtime
+    # directly so the PID we authorize is the one drawing this stdlib-only pad.
+    runtime = getattr(sys, '_base_executable', None) or sys.executable
+    proc = subprocess.Popen([runtime, '-m', 'freefall.pad'], shell=False,
+                            # The stdio bridge can be started from an unrelated project.
+                            cwd=Path(__file__).resolve().parents[1],
                             creationflags=subprocess.CREATE_NO_WINDOW,
                             env={k:v for k,v in os.environ.items()
                                  if k.upper() in ('SYSTEMROOT','PATH','TEMP','TMP','WINDIR')})

@@ -114,9 +114,10 @@ $env:NODE_PATH = "$PWD\artifacts\node_modules"
 $env:PW_BIN = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 node tests/ui.cjs
 node tests/ui-native.cjs
+node tests/ui-companion.cjs
 ```
 
-Set `PW_BIN` to an installed Chromium-compatible executable. The test launches a separate headless browser and stubs all model requests and Explorer calls.
+Set `PW_BIN` to an installed Chromium-compatible executable. Each suite launches a separate headless browser. The suites stub editor actions, dictation, model requests and Explorer calls. For optional protocol checks, see the [MCP tests](docs/MCP.md#verify-or-disconnect).
 
 ## License
 

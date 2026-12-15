@@ -1,6 +1,8 @@
 """Exercise consent, stale proposals and a real disposable Windows edit control."""
 import ctypes
+from contextlib import chdir
 import os
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase, mock, skipUnless
 
@@ -125,7 +127,9 @@ class NativePolicy(TestCase):
 class ScratchIntegration(TestCase):
     def test_real_editor(self):
         s = Session()
-        window = s.run('scratch',{})
+        # MCP hosts commonly run from a project outside this checkout.
+        with chdir(Path(__file__).resolve().parents[2]):
+            window = s.run('scratch',{})
         target = s.windows[window['id']]
         w = win_editor
         try:
