@@ -1,0 +1,156 @@
+Freefall | Pick a setup, predict a click, measure the tradeoff
+
+FIRST CLICK
+Run this in PowerShell from the project folder with Python 3.11 or newer.
+
+    python -m freefall
+
+You can also use Start.cmd. Open http://127.0.0.1:8787/ and select Demo.
+In the practice Downloads folder, try
+"Select Flight plan.pdf". Choose Preview click and check where the cursor
+lands. Choose Apply in demo to select the row. Demo uses a scripted target.
+Switch to Local to try the same instruction with a real model.
+
+The animated cursor stays inside the app. In Local mode, use Open
+screenshot to inspect a proposed point on a PNG from your computer.
+Keep private details out of test tasks.
+
+TRY A REAL FOLDER
+After connecting a local vision server, use Start-Folder.cmd or run
+
+    python -m freefall --folder
+
+Pick a folder on a local fixed drive. For an easy first try, prepare
+three files with short, distinct names. Avoid linked or cloud-synced
+folders and sensitive names. The app lists the first five eligible
+names alphabetically, skipping subfolders. Use names up to
+37 characters including the extension. Supported extensions include
+PDF, PNG, JPG, JPEG, WEBP, BMP, WAV, MP3, MP4, MOV, MD and TXT.
+
+Ask for a displayed filename. Choose Preview click. If the selection
+matches, choose Reveal in Explorer and confirm with Reveal file.
+Explorer highlights the file and leaves it closed. This mode is local
+only. It does not give the model control of your Windows mouse.
+
+WHICH MODE?
+The planner turns your request into one instruction. The vision model
+looks at the screen and predicts where to click. Start with a single
+visible target like a filename.
+
+    Mode     Planner               Vision              Sent to OpenRouter
+    Demo     Scripted              Scripted            Nothing
+    Local    Optional local        Local               Nothing
+    Hybrid   OpenRouter            Local               Task text
+    Cloud    OpenRouter            OpenRouter          Task and demo screen
+
+Use Local first for precise instructions. A Hybrid planner can shorten a
+wordy request to "Select Recording.wav". It cannot see filenames unless
+you name them. Hybrid still needs memory for the local vision model.
+Try Cloud on the demo if local inference is impractical. Both remote
+routes ask before sending data. A preview can incur charges even if
+you discard it.
+
+HARDWARE CHECK
+Read free dedicated GPU memory after opening your usual apps. The
+NorthCUA Nano 9B Q6_K file and F16 vision projector listed below take
+about 7.71 GiB together on disk. Leave headroom for runtime buffers,
+the context cache and any local planner. A larger model can crowd out
+your vision model. Try the same tasks with and without a planner.
+
+    Free GPU memory      Suggested starting point
+    Under 8 GiB          Demo or Cloud. Expect tight space for 9B at 6 bits.
+    8 to 12 GiB          Try a supported smaller quantization, one model.
+    Over 12 GiB          Try NorthCUA Nano 9B first. Measure remaining memory
+                         before adding a local planner.
+
+These are planning ranges. A compatible server can place some weights in
+system RAM if GPU space is tight. Time a prediction before choosing that
+setup. Capacity alone cannot predict latency.
+
+CONNECT A MODEL
+Run your own vision-capable server with the model and its matching vision
+projector. It must accept images at /v1/chat/completions. A model file
+alone cannot serve a request. The helper expects an existing llama.cpp
+installation and two files in the same folder. Get the Q6_K weights
+and the matching F16 projector from the model repository.
+
+    https://huggingface.co/mradermacher/NorthCUA-Nano-GGUF
+    NorthCUA-Nano.Q6_K.gguf
+    NorthCUA-Nano.mmproj-f16.gguf
+
+In a second PowerShell, run the following from the Freefall folder.
+Substitute your own paths. Add -Preview to see the launch arguments
+without starting anything. Omit -Server if llama-server.exe is on PATH.
+
+    .\Start-Model.ps1 -ModelDir 'D:\Models\NorthCUA' -Server 'D:\llama\llama-server.exe'
+
+If PowerShell scripts are unavailable, run the equivalent command from
+your model folder with llama-server.exe on PATH.
+
+    llama-server.exe -m NorthCUA-Nano.Q6_K.gguf --mmproj NorthCUA-Nano.mmproj-f16.gguf --alias northcua-nano --host 127.0.0.1 --port 8080 -c 8192 -ngl 99 -np 1
+
+Keep that server open. Freefall uses these loopback defaults.
+
+    $env:FREEFALL_LOCAL_URL = 'http://127.0.0.1:8080/v1'
+    $env:FREEFALL_LOCAL_MODEL = 'northcua-nano'
+
+Match the model ID to the alias served by your runtime. For a separate
+local planner, set FREEFALL_LOCAL_PLANNER_MODEL to a text model ID
+served by that same endpoint. Leave it unset for direct grounding.
+
+For Hybrid or Cloud, supply OPENROUTER_API_KEY through the environment
+and set FREEFALL_PLANNER_MODEL to your chosen OpenRouter model ID.
+Choose a low-latency text model that follows short instructions. Cloud
+also requires FREEFALL_CLOUD_MODEL, a vision model that accepts images
+and returns one point as {"x":500,"y":500} for the center, on a 0 to
+1000 scale. Check current prices before using either model. Keep keys
+out of the repo. Restart Freefall from the configured shell after
+changing variables.
+
+COMPARE TIME AND PRICE
+Run the offline calculator with fictional example inputs.
+
+    python guide/estimate.py --example --steps 10
+
+    Example call          Time      Tokens in/out    USD per million in/out
+    Local vision          1100 ms   Local            0 API fees
+    Remote planner         500 ms   300 / 40         1 / 4
+    Remote vision          900 ms   1500 / 30        2 / 8
+
+    Example route         Per prediction    Ten in sequence    API cost for ten
+    Local, no planner     1.10 s            11 s               $0
+    Hybrid                1.60 s            16 s               $0.0046
+    Cloud                 1.40 s            14 s               $0.0370
+
+These examples illustrate the math only. Neither timing nor pricing is
+a measured result. To supply your own inputs, replace the numbers below.
+
+    python guide/estimate.py --steps 10 --local-ms 1100 --planner 500 300 40 1 4 --vision 900 1500 30 2 8
+
+Each remote flag takes elapsed milliseconds, input tokens, output tokens,
+input USD per million and output USD per million, in that order. Include
+billed image tokens in the vision input. Omit both remote flags for a
+local-only estimate. Use --local-planner-ms for an optional Local planner
+and --cold-ms to add a one-time local loading delay to Local and Hybrid.
+
+Time adds the sequential call durations. Each call costs (input tokens x
+input rate + output tokens x output rate) / 1,000,000. Separate image
+fees, discounts, retries, hardware, power and human review are excluded.
+
+MEASURE YOUR MACHINE
+With the local vision server running and FREEFALL_LOCAL_PLANNER_MODEL
+unset, run the nine-target check from the project folder.
+
+    python -m benchmark
+
+Look for hits and warm_median_ms. Use the latter as --local-ms in the
+calculator. The first request is timed separately from later predictions.
+All targets share one synthetic screen. Try your own PNGs in Local mode
+before drawing conclusions about other applications. See benchmark/README.md
+for the test design and how to interpret the measurements.
+
+Repeat one task with the same image size across modes. Record first-load
+time separately. For ten warm predictions, count hits and take the median
+elapsed time. Compare cost per correct target by dividing total charges
+by hits. If all attempts miss, report zero hits instead of a cost per hit.
+Use a different visible target for the next round to check generalization.

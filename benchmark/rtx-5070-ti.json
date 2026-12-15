@@ -1,0 +1,163 @@
+{
+  "gpu": "GeForce RTX 5070 Ti",
+  "engine": "llama.cpp b13004 CUDA",
+  "model": "NorthCUA-Nano.Q6_K.gguf",
+  "projector": "NorthCUA-Nano.mmproj-f16.gguf",
+  "context": 8192,
+  "parallel": 1,
+  "startup_s": 3.47,
+  "baseline_mib": 2098,
+  "ready_mib": 10083,
+  "peak_mib": 10225,
+  "peak_delta_mib": 8127,
+  "process_launch_runs": [
+    {
+      "fixture": "desktop.png",
+      "sha256": "f5a9b58d501aa6632bbc3830814ca02c96469e6955fb10c6a00da81d3b5342f3",
+      "hits": 9,
+      "total": 9,
+      "first_ms": 736,
+      "warm_samples": 8,
+      "warm_median_ms": 447.5,
+      "rows": [
+        {
+          "x": 529,
+          "y": 241,
+          "hit": true,
+          "task": "Select Launch notes.md",
+          "ms": 736
+        },
+        {
+          "x": 514,
+          "y": 307,
+          "hit": true,
+          "task": "Select Recording.wav",
+          "ms": 459
+        },
+        {
+          "x": 517,
+          "y": 370,
+          "hit": true,
+          "task": "Select Flight plan.pdf",
+          "ms": 690
+        },
+        {
+          "x": 517,
+          "y": 437,
+          "hit": true,
+          "task": "Select Mountains.png",
+          "ms": 427
+        },
+        {
+          "x": 522,
+          "y": 502,
+          "hit": true,
+          "task": "Select Studio pack.zip",
+          "ms": 655
+        },
+        {
+          "x": 215,
+          "y": 239,
+          "hit": true,
+          "task": "Select Downloads in the sidebar",
+          "ms": 436
+        },
+        {
+          "x": 215,
+          "y": 301,
+          "hit": true,
+          "task": "Select Documents in the sidebar",
+          "ms": 435
+        },
+        {
+          "x": 191,
+          "y": 362,
+          "hit": true,
+          "task": "Select Pictures in the sidebar",
+          "ms": 509
+        },
+        {
+          "x": 190,
+          "y": 426,
+          "hit": true,
+          "task": "Select Music in the sidebar",
+          "ms": 416
+        }
+      ]
+    },
+    {
+      "fixture": "desktop.png",
+      "sha256": "f5a9b58d501aa6632bbc3830814ca02c96469e6955fb10c6a00da81d3b5342f3",
+      "hits": 9,
+      "total": 9,
+      "first_ms": 659,
+      "warm_samples": 8,
+      "warm_median_ms": 432.5,
+      "rows": [
+        {
+          "x": 529,
+          "y": 241,
+          "hit": true,
+          "task": "Select Launch notes.md",
+          "ms": 659
+        },
+        {
+          "x": 514,
+          "y": 307,
+          "hit": true,
+          "task": "Select Recording.wav",
+          "ms": 416
+        },
+        {
+          "x": 517,
+          "y": 370,
+          "hit": true,
+          "task": "Select Flight plan.pdf",
+          "ms": 678
+        },
+        {
+          "x": 517,
+          "y": 437,
+          "hit": true,
+          "task": "Select Mountains.png",
+          "ms": 436
+        },
+        {
+          "x": 522,
+          "y": 502,
+          "hit": true,
+          "task": "Select Studio pack.zip",
+          "ms": 655
+        },
+        {
+          "x": 215,
+          "y": 239,
+          "hit": true,
+          "task": "Select Downloads in the sidebar",
+          "ms": 415
+        },
+        {
+          "x": 215,
+          "y": 301,
+          "hit": true,
+          "task": "Select Documents in the sidebar",
+          "ms": 429
+        },
+        {
+          "x": 191,
+          "y": 362,
+          "hit": true,
+          "task": "Select Pictures in the sidebar",
+          "ms": 522
+        },
+        {
+          "x": 190,
+          "y": 426,
+          "hit": true,
+          "task": "Select Music in the sidebar",
+          "ms": 416
+        }
+      ]
+    }
+  ]
+}
